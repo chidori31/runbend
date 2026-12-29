@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { cli, embed } from '../src/cli.ts';
 import { clock, duration, parseTime } from '../src/report.ts';
 
@@ -43,6 +44,25 @@ test('can restrict a cut to one repeated step, a single job, or several jobs', a
   assert.equal(both.workSaved, 275);
   assert.match((await demo('--step', 'Test serve', '--markdown')).output, /all matching jobs/);
   assert.match((await demo('--step', 'Test serve', '--job', '161260266265')).output, /in one job/);
+});
+
+test('repeated-step example separates work saved from elapsed time saved', async () => {
+  const snapshot = new URL('../examples/repeated-step.json', import.meta.url);
+  const { code, output } = await run(
+    fileURLToPath(snapshot),
+    '--job',
+    'Web',
+    '--vs',
+    '--step',
+    'Install',
+    '--json',
+  );
+  assert.equal(code, 0);
+  const { a, b } = JSON.parse(output);
+  assert.equal(a.workSaved, 40);
+  assert.equal(a.saved, 0);
+  assert.equal(b.workSaved, 12);
+  assert.equal(b.saved, 2);
 });
 
 test('target has an explicit infeasibility exit code and locks', async () => {
