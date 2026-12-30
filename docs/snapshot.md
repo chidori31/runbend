@@ -44,8 +44,9 @@ A cuts Web to 40 seconds, but API and the finish are unchanged. B aggregates the
 - `needs` lists parent IDs. Parents must finish by the stated start. Omitted `needs` means the start is fixed. Cycles, unknown parents and duplicate edges are rejected.
 - Optional `steps` is an array of objects like `{"name":"Compile","duration":12}`. Use non-overlapping durations totaling at most the job duration. Duplicate step names are aggregated within the same job.
 - Optional `skipped` counts excluded jobs. Optional `notes` is an array of short strings.
+- Runbend writes `"masked": true` when labels are numbered for one run only. The series viewer and CLI reject these snapshots because equal numbers can refer to unrelated jobs. The flag is metadata. Setting it by hand leaves every name intact.
 - Times must fit in a 90-day window. Runbend accepts at most 50,000 edges and 30,000 steps. The viewer file limits are 16 MiB for JSON and 1 MiB for workflow YAML.
 
-A run exported by the CLI contains no logs, raw YAML or token fields. Names can still reveal private details. Sanitize them before publishing a reproduction.
+A run exported by the CLI contains no logs, raw YAML or token fields. Names and the run URL can reveal private details. You can [replace names when exporting](cli.md#share-one-run-without-names). Check the timings and dependencies too. For a public issue, use a small invented example whenever possible.
 
 [Back to Runbend](../README.md)

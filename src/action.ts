@@ -1,4 +1,5 @@
 import { evaluate, suggest } from './core/experiment.ts';
+import { maskNames } from './core/mask.ts';
 import { fetchRun } from './input/github.ts';
 import { markdown, parseTime } from './report.ts';
 
@@ -12,6 +13,8 @@ export async function analyzeAction(
   const attempt = env.INPUT_ATTEMPT?.trim();
   const raw = env.INPUT_PERCENT?.trim() || '50';
   const goal = env.INPUT_TARGET?.trim();
+  const mask = env['INPUT_MASK-NAMES']?.trim().toLowerCase() ?? 'false';
+  if (mask !== 'true' && mask !== 'false') throw new Error('Set mask-names to true or false.');
   if (!/^[\w-]+\/[\w.-]+$/.test(repo) || !/^[1-9]\d{0,18}$/.test(id)) {
     throw new Error('Provide a completed run-id in the current repository.');
   }
@@ -20,7 +23,8 @@ export async function analyzeAction(
   const percent = Number(raw);
   const deadline = goal ? parseTime(goal) : undefined;
   const url = `https://github.com/${repo}/actions/runs/${id}${attempt ? `/attempts/${attempt}` : ''}`;
-  const graph = await fetchRun(url, { token: env.INPUT_TOKEN, fetcher });
+  const source = await fetchRun(url, { token: env.INPUT_TOKEN, fetcher });
+  const graph = mask === 'true' ? maskNames(source).graph : source;
   const result = evaluate(
     graph,
     deadline === undefined

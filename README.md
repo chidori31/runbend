@@ -48,11 +48,13 @@ node runbend.mjs --series --demo --step "Test serve"
 2. Click a row. Try an entire job, one step, or the same step across a matrix.
 3. Choose **Pin result** to keep A. Select another job or step for B. Both start from the original timings. Use **Swap A and B** to edit the first choice.
 4. Try **Target time** for B. Enter a goal like [`4:00`](https://chidori31.github.io/runbend/#demo=vite&target=240&cap=50&a_step=Test+serve&a_cut=50) and lock jobs you can't shorten.
-5. **Copy report** gives you a Markdown comparison for a pull request. **Export** saves both experiments as a link, PNG or interactive HTML. The JSON snapshot contains only the original timings and dependencies.
+5. **Copy report** gives you a Markdown comparison for a pull request. **Export** saves both experiments as a link, PNG or interactive HTML. A JSON snapshot saves the underlying run, including names by default, without your experiments.
 
 The viewer runs in your browser. Public URLs go directly to GitHub's API. Local files stay on your machine. No sign-in, tracking, server or API key is needed for the demo.
 
 Shared links contain the public attempt and both sets of experiment settings, including selected step names. Recipients choose whether to fetch the run from GitHub. Local imports have no link export. Save interactive HTML to preserve a run after it expires.
+
+**Need to show a teammate the timing without the names?** Choose **Export → Preview without names**. Inspect the numbered jobs and steps, then copy the report or export the file. **Back to original** restores your previous comparison. The [CLI equivalent](docs/cli.md#share-one-run-without-names) is `--mask-names`. Timings and dependencies can still identify a project.
 
 ### Command line
 
@@ -69,7 +71,7 @@ The last command [compares two estimates](https://chidori31.github.io/runbend/#d
 For private repositories, the CLI can use an existing `GH_TOKEN` or `GITHUB_TOKEN` with explicit `--auth`. Keep private reports out of public issues.
 
 ```sh
-node runbend.mjs "$RUN_URL" --auth --html report.html
+node runbend.mjs "$RUN_URL" --auth --mask-names --html report.html
 ```
 
 [CLI and local import guide](docs/cli.md) · [Snapshot format](docs/snapshot.md)

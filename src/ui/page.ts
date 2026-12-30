@@ -23,7 +23,7 @@ export function stage(s: Session) {
   return html`<div class="board">${timeline(s)}${controls(s)}</div>`;
 }
 
-export function page(s: Session) {
+export function page(s: Session, preview = false) {
   const { run, nodes } = s.graph;
   const ref = run.source ? reference(run.source) : undefined;
   const [owner, repo] = ref?.repo.split('/') ?? [];
@@ -46,6 +46,11 @@ export function page(s: Session) {
       <button type="button" class="btn" data-action="export" title="Save an interactive HTML report or timing snapshot">${icon('download', 16)}Export</button>
     </div>
   </div>
+  ${
+    preview &&
+    html`<div class="notice">${icon('info')}<span>You're reviewing a copy. Timings and dependencies are still visible. Copy or export only after checking them.</span>
+    <button class="text-btn" type="button" data-action="restore">Back to original</button></div>`
+  }
   ${
     (run.model === 'fixed' || run.model === 'partial') &&
     html`<div class="notice">${icon('info')}<span>${run.model === 'fixed' ? 'Jobs keep their original start times.' : 'Some dependencies are unknown. Estimates use the links that could be matched.'}</span>
@@ -154,23 +159,29 @@ export function sharedRun(scenario: Scenario) {
   );
 }
 
-export function exportPanel(s: Session) {
+export function exportPanel(s: Session, preview = false) {
   return dialog(
     'Export this run',
     html`<div class="guide-copy">
     ${s.pinned && html`<p>Both A and B are included in the comparison. The JSON snapshot contains only the recorded timings.</p>`}
     ${
+      !preview &&
+      html`<button class="btn" type="button" data-action="mask">${icon('focus')}Preview without names</button>
+    <p>Downloads include names by default. Preview a copy with numbered jobs and steps, no run link and no original notes.</p>`
+    }
+    ${
       s.origin !== 'local'
         ? html`<button class="btn" type="button" data-action="link">${icon('link')}Copy scenario link</button>
     <p>${s.origin === 'demo' ? 'Open this exact Vite experiment with the built-in timings.' : 'Includes the public attempt and your settings, including any selected step name. Viewers choose whether to load it from GitHub.'}</p>`
-        : html`<p>Downloads can include job and step names. Check them before sharing a private workflow.</p>`
+        : preview &&
+          html`<p>This copy uses numbered jobs and steps for one run only. Review timings and dependencies before sharing.</p>`
     }
     <button class="btn" type="button" data-action="png">${icon('chart')}PNG comparison</button>
     <p>Save a 1280 × 640 chart for a pull request or discussion.</p>
     <button class="btn primary" type="button" data-action="html">${icon('download')}Interactive HTML</button>
     <p>Open ${s.pinned ? 'both experiments' : 'the current experiment'} offline in a browser.</p>
     <button class="btn" type="button" data-action="json">${icon('file')}Timing snapshot</button>
-    <p>Reuse the original run in the CLI or viewer. Excludes scenario changes.</p>
+    <p>Reuse these timings in the CLI or viewer. Excludes scenario changes.</p>
     <div class="dialog-error" role="alert"></div></div>`,
   );
 }

@@ -2,6 +2,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { compareMarkdown, compareReport, compareTerminal } from './compare.ts';
 import { type Experiment, evaluate, suggest } from './core/experiment.ts';
+import { maskNames } from './core/mask.ts';
 import type { Graph } from './core/model.ts';
 import { fetchRun } from './input/github.ts';
 import { fileLimit, parseJSON, read } from './input/read.ts';
@@ -38,6 +39,8 @@ Data and output
   --json               Print the timing report as JSON.
   --markdown           Print a pull request summary.
   --snapshot FILE      Save reusable timing data. Contains job and step names.
+  --mask-names         Replace names and IDs in all outputs for one run.
+                       Drops source and notes. Check timings and dependencies.
   --html FILE          Write a self-contained, interactive report.
   --version, --help    Print the version or this help.
 
@@ -108,6 +111,7 @@ function parse(args: string[]) {
       markdown: { type: 'boolean' },
       html: { type: 'string' },
       snapshot: { type: 'string' },
+      'mask-names': { type: 'boolean' },
     },
   });
 }
@@ -209,13 +213,19 @@ export async function cli(
   const token = v.auth ? process.env.GH_TOKEN || process.env.GITHUB_TOKEN : undefined;
   if (v.auth && !token) throw new Error('Set GH_TOKEN or GITHUB_TOKEN in the environment first.');
   const workflow = v.workflow ? await local(v.workflow, 1024 * 1024) : undefined;
-  const graph = v.demo
+  const source = v.demo
     ? read(sample)
     : remote
       ? await fetchRun(input, { token, workflow })
       : read(parseJSON(await local(input)), { workflow });
-  const a = first ? evaluate(graph, scenario(graph, first)) : undefined;
-  const experiment = scenario(graph, current);
+  const masked = v['mask-names'] ? maskNames(source) : undefined;
+  const graph = masked?.graph ?? source;
+  const select = (flags: Flags) => {
+    const choice = scenario(source, flags);
+    return masked ? masked.experiment(choice) : choice;
+  };
+  const a = first ? evaluate(graph, select(first)) : undefined;
+  const experiment = select(current);
   const result = evaluate(graph, experiment);
   if (v.html) {
     const html = embed(viewer, { run: graph.run, experiment, pinned: a?.experiment });

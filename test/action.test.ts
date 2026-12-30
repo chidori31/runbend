@@ -55,6 +55,19 @@ test('Action writes only numbers and known status strings to the output channel'
   assert.doesNotMatch(result.summary, /test-only/);
 });
 
+test('Action can omit names and source links without changing numeric outputs', async () => {
+  for (const target of ['', '20', '30']) {
+    const options = { ...env, INPUT_TARGET: target };
+    const plain = await analyzeAction(options, request);
+    const masked = await analyzeAction({ ...options, 'INPUT_MASK-NAMES': 'true' }, request);
+    assert.equal(masked.outputs, plain.outputs);
+    assert.doesNotMatch(masked.summary, /demo\/test|build|Original run|test-only/);
+    assert.match(masked.summary, /Masked run/);
+    assert.match(masked.summary, /Job 1/);
+    assert.deepEqual(await analyzeAction({ ...options, 'INPUT_MASK-NAMES': 'false' }, request), plain);
+  }
+});
+
 test('Action exposes an infeasible target without failing the workflow', async () => {
   const result = await analyzeAction({ ...env, INPUT_TARGET: '20', INPUT_PERCENT: '25' }, request);
   assert.match(result.outputs, /feasible=false/);
@@ -66,6 +79,8 @@ test('invalid inputs are rejected before network access', async () => {
     { 'INPUT_RUN-ID': 'anything' },
     { INPUT_ATTEMPT: '../1' },
     { INPUT_PERCENT: '150' },
+    { 'INPUT_MASK-NAMES': 'treu' },
+    { 'INPUT_MASK-NAMES': '' },
     { GITHUB_REPOSITORY: 'example.org/other/repo' },
     { INPUT_TARGET: 'nope' },
   ]) {

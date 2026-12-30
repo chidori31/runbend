@@ -1,4 +1,5 @@
 import { type Experiment, evaluate, type Result, suggest } from '../core/experiment.ts';
+import { maskNames } from '../core/mask.ts';
 import type { Graph, Job } from '../core/model.ts';
 import { type Projection, rank, replay, stepCuts } from '../core/replay.ts';
 import { read } from '../input/read.ts';
@@ -137,6 +138,16 @@ export class Session {
 
   reset() {
     return new Session(this.graph, this.origin, suggest(this.graph));
+  }
+
+  masked(): Session {
+    const copy = maskNames(this.graph);
+    return new Session(
+      copy.graph,
+      'local',
+      copy.experiment(this.result.experiment),
+      this.pinned && copy.experiment(this.pinned.experiment),
+    );
   }
 }
 

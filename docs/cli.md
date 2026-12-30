@@ -94,6 +94,23 @@ On PowerShell, use the same commands with `$REPO` and `$RUN_ID` set in your shel
 
 Raw API data can include runner labels, repository details and names. A saved snapshot omits most API metadata but still contains job names, step names and the source URL when known. Review files before sharing. The viewer can open the same files at **Load run → Local file**.
 
+## Share one run without names
+
+Try a comparison on the bundled example. The command works offline.
+
+```sh
+node runbend.mjs --demo --step "Test serve" --vs --target 4m --mask-names --snapshot timings.json --html comparison.html
+node runbend.mjs timings.json --step "Step 16" --vs --target 4m
+```
+
+Both print the same estimates. A finishes at **5:25** and B at **4:00**. In the first command, use the original names or IDs on both sides of `--vs`. In this snapshot the repeated step becomes `Step 16`. The HTML stores both scenarios. The JSON contains the underlying run so you can try other cuts.
+
+`--mask-names` applies to terminal, Markdown and JSON reports as well as both files. It replaces the title, numbers job IDs, job names and step names, and drops the run URL and original notes. Equal names share a number. Jobs with identical labels still have distinct IDs. Dependencies, offsets, durations, skipped counts and model type remain. Check the original notes locally for any limitations.
+
+In the viewer choose **Export → Preview without names**, inspect the timeline, then use **Copy report** or **Export**. The preview has no share link. **Back to original** discards edits made in the preview. The exported copy has no way back to your original. Use the viewer's own download buttons.
+
+Treat the result as project data. The timing pattern can identify a workflow. Check what you are allowed to share, including filenames and any shell history, before sending a file. For a public issue about a private workflow, prefer a small [invented example](snapshot.md). Use original snapshots locally for `--series`. Numbering starts over in every run.
+
 ## Experiments
 
 | Option | Meaning |
@@ -131,6 +148,7 @@ With `--vs --json` (and an experiment on each side), the output format is `runbe
 | `--json` | Print `runbend/report-v1` or, with `--vs`, `runbend/comparison-v1`. Times are integer seconds. Each job has a projected start, finish, cut and slack. |
 | `--markdown` | Print a PR summary. Up to 30 changed rows are shown. |
 | `--snapshot FILE` | Write the [reusable original graph](snapshot.md), without the experiment. |
+| `--mask-names` | Replace labels and IDs across all outputs of one run, including both sides of `--vs`. |
 | `--html FILE` | Save the current experiment and, for comparisons, its pinned alternative in an interactive standalone viewer. |
 
 Choose at most one print format. Output files use exclusive creation, so a previous report is left intact. Use `-` to read a UTF-8 JSON document from standard input. JSON report output and an input snapshot have different purposes.

@@ -20,6 +20,7 @@ const seed = JSON.parse(get('#seed').textContent ?? '{}');
 const invitations = new WeakMap<HTMLFormElement, Scenario>();
 const planSize = new ResizeObserver(updatePlanTabStop);
 let s = seed.run ? new Session(read(seed.run), 'local', seed.experiment, seed.pinned) : example();
+let original: Session | undefined;
 render(get('#nav'), header());
 render(root, page(s));
 watchPlan();
@@ -59,15 +60,22 @@ function show(content: ReturnType<typeof html>, focus?: string) {
   if (focus) get(focus, modal).focus();
 }
 
-function load(next: Session, fromLink = false) {
+function load(next: Session, fromLink = false, back?: Session) {
+  const switching = Boolean(back || original);
+  original = back;
   s = next;
   if (!fromLink && /^#(demo|run)=/.test(location.hash) && location.protocol === 'https:') {
     history.replaceState(null, '', location.pathname + location.search);
   }
   if (modal.open) modal.close();
-  render(root, page(s));
+  render(root, page(s, Boolean(original)));
   watchPlan();
   window.scrollTo(0, 0);
+  if (switching) {
+    const heading = get('h1', root);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 }
 
 function updateComparison() {
@@ -111,7 +119,8 @@ function exportFile(type: string, content: string | Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `runbend.${type}`;
+  // Only a copy we made here earns this suffix. Imported flags can be hand-edited.
+  a.download = `runbend${original ? '-masked' : ''}.${type}`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -182,7 +191,13 @@ document.addEventListener('click', (event) => {
         show(method());
         break;
       case 'export':
-        show(exportPanel(s));
+        show(exportPanel(s, Boolean(original)));
+        break;
+      case 'mask':
+        if (!original) load(s.masked(), false, s);
+        break;
+      case 'restore':
+        if (original) load(original);
         break;
       case 'combine':
         show(combine(s));
@@ -228,11 +243,15 @@ document.addEventListener('click', (event) => {
       case 'html':
         exportFile('html', standalone());
         break;
-      case 'png':
-        void card(s)
-          .then((blob) => exportFile('png', blob))
+      case 'png': {
+        const session = s;
+        void card(session)
+          .then((blob) => {
+            if (s === session && modal.open) exportFile('png', blob);
+          })
           .catch(inputError);
         break;
+      }
       case 'details':
         inspect();
         break;

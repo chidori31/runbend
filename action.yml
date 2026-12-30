@@ -23,6 +23,10 @@ inputs:
     description: Percentage to cut, or maximum cut per job when using a target.
     required: false
     default: '50'
+  mask-names:
+    description: Use numbered names in the summary and omit the run link and original notes. Timings remain visible.
+    required: false
+    default: 'false'
 outputs:
   observed:
     description: Observed elapsed seconds.

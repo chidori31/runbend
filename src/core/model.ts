@@ -17,6 +17,8 @@ export interface Run {
   format: 'runbend/v1';
   title: string;
   source?: string;
+  /** Numbered labels only have meaning within this snapshot. */
+  masked?: true;
   model: 'needs' | 'fixed' | 'partial' | 'manual';
   notes: string[];
   skipped: number;

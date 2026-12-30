@@ -1,6 +1,6 @@
 {
   "name": "runbend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Replay a GitHub Actions run and find the smallest total job-time cut for a target finish.",
   "type": "module",
   "license": "MIT",

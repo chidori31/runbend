@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         For a private project, provide a small invented example. Remove tokens, job names, paths, and customer data.
+        Even [a copy without names](https://github.com/chidori31/runbend/blob/main/docs/cli.md#share-one-run-without-names) preserves exact timings and dependencies.
   - type: textarea
     id: graph
     attributes:
@@ -24,4 +25,4 @@ body:
     id: version
     attributes:
       label: Runbend version and environment
-      placeholder: CLI v0.1.0, Node 24, Linux
+      placeholder: CLI v0.4.0, Node 24, Linux

@@ -64,6 +64,7 @@ function snapshot(root: Row): Graph {
     notes: array(root.notes ?? [], 100).map(label),
   };
   if (root.source) result.source = runURL(reference(label(root.source)));
+  if (root.masked === true) result.masked = true;
   return compile(result);
 }
 

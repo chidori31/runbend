@@ -38,6 +38,8 @@ Runbend 用一次已完成的 GitHub Actions 运行记录来模拟优化效果�
 
 界面使用英文。演示无需登录。加载公开链接时，浏览器会直接请求 GitHub API。本地快照只在浏览器中处理。分享链接会包含公开运行的地址、所选步骤名和实验参数。请勿公开私有仓库的快照或报告。
 
+**想隐藏任务名再分享结果？** 点 **Export → Preview without names**，检查用编号替换任务名和步骤名后的副本，再点 **Copy report** 或 **Export**。点 **Back to original** 可返回原来的对比。命令行可用 [`--mask-names`](docs/cli.md#share-one-run-without-names)。副本保留了耗时和依赖关系，仍可能暴露项目特征。编号仅对本次运行有效，比较多次运行时请使用原始快照。
+
 ## 离线复现
 
 下载 [runbend.mjs](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs)，用 Node.js 22.18 或更高版本在文件所在目录运行。以下命令使用内置数据，无需联网。

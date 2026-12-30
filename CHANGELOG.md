@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Inspect a [copy without names](docs/cli.md#share-one-run-without-names) in **Export → Preview without names**, or pass `--mask-names` to the CLI. Keep both experiments, locks, repeated steps, timings and dependencies. Review the result before sharing. Numbered labels only apply to one run.
+- Use `mask-names: 'true'` in the GitHub Action to replace names and omit the original link and notes from the summary. Numeric outputs stay the same.
+- Reach every row of a long target plan using Tab and End. Plans that already fit have no extra tab stop.
+- Try a [repeated step on two parallel jobs](docs/snapshot.md#compare-a-repeated-step-across-parallel-jobs). Thanks to [Hiue259](https://github.com/chidori31/runbend/pull/3) for the example and regression test.
+- Use the embedded icon on both series pages to avoid a blocked favicon request in Firefox. Thanks to [ame-ml-ai](https://github.com/chidori31/runbend/pull/5).
+- Skip the suggestion to raise a 100% limit when a target is out of reach. Thanks to [Debykyl88](https://github.com/chidori31/runbend/pull/7).
+
 ## 0.3.0
 
 - Replay one job or step change on 2–40 snapshots. The [series viewer](https://chidori31.github.io/runbend/series/) and `--series` CLI show how often the change helps, the median saving including zeros and the range across runs.

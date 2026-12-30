@@ -90,6 +90,11 @@ export async function verifySeries(page, audit) {
     await page.locator('#start summary').click();
     await files.setInputFiles(fileJSON([sample[0], sample[0]]));
     await page.locator('#feedback').waitFor();
+    await files.setInputFiles(fileJSON([sample[0], { ...sample[1], masked: true }]));
+    await page
+      .locator('#feedback')
+      .filter({ hasText: /Masked names|Имена в копии/ })
+      .waitFor();
     assert.equal(await page.locator('#bars button').count(), 2);
     const group = Array.from({ length: 40 }, (_, i) => ({
       format: 'runbend/v1',

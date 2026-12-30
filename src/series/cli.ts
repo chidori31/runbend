@@ -7,6 +7,7 @@ import { assumption, md, models } from '../report.ts';
 import { seriesCSV } from './csv.ts';
 
 const messages: Record<SeriesInputError['code'], string> = {
+  masked: 'Masked names apply to one run only. Choose the original snapshots.',
   count: `Use 2–${maxRuns} snapshots in total.`,
   size: 'The series exceeds 16 MiB in total.',
   duplicate: 'The same GitHub attempt appears twice. Remove the duplicate.',

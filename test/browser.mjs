@@ -78,12 +78,12 @@ try {
       assert.deepEqual(issues, [], `layout at ${width}px: ${issues.join(', ')}`);
     }
   };
-  const download = async (kind) => {
+  const download = async (kind, base = 'runbend') => {
     await action('export');
     const capture = page.waitForEvent('download');
     await action(kind);
     const item = await capture;
-    assert.equal(item.suggestedFilename(), `runbend.${kind}`);
+    assert.equal(item.suggestedFilename(), `${base}.${kind}`);
     const path = resolve('test-results', item.suggestedFilename());
     await item.saveAs(path);
     return path;
@@ -336,6 +336,28 @@ try {
   assert.equal(await text('h1'), unsafe);
   assert.equal(await page.locator('img').count(), 0);
   assert.match(await text('#comparison'), /onerror=alert/);
+  // Start with an HTML file that contains original names in its embedded seed.
+  await action('export');
+  await page.locator('[data-action="mask"]').press('Enter');
+  assert.equal(await text('h1'), 'Masked run');
+  assert.doesNotMatch(await text('#app'), /onerror=alert/);
+  await widths();
+  await audit();
+  await action('export');
+  assert.equal(await page.locator('[data-action="link"],[data-action="mask"]').count(), 0);
+  await action('close');
+  const copy = await readFile(await download('json', 'runbend-masked'), 'utf8');
+  assert.equal(JSON.parse(copy).masked, true);
+  assert.doesNotMatch(copy, /onerror=alert/);
+  const maskedFile = await download('html', 'runbend-masked');
+  assert.doesNotMatch(await readFile(maskedFile, 'utf8'), /onerror=alert/);
+  await action('restore');
+  assert.equal(await text('h1'), unsafe);
+  assert.match(await text('#comparison'), /onerror=alert/);
+  await page.goto(pathToFileURL(maskedFile).href);
+  assert.equal(await text('h1'), 'Masked run');
+  assert.equal(await page.locator('[data-action="restore"]').count(), 0);
+  assert.match(await text('#comparison'), /Job 3/);
   await action('example');
   assert.equal(await page.locator('#comparison table').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });

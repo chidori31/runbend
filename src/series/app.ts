@@ -222,6 +222,10 @@ function download(blob: Blob, name: string) {
 }
 
 const messages: Record<SeriesInputError['code'], string> = {
+  masked: t(
+    'Masked names apply to one run only. Choose the original snapshots.',
+    'Имена в копии заменены отдельно для каждого запуска. Выберите исходные снимки.',
+  ),
   count: t('Choose 2–40 snapshots together.', 'Выберите от 2 до 40 снимков одновременно.'),
   size: t('Choose up to 16 MiB in total.', 'Общий размер файлов должен быть не больше 16 МиБ.'),
   duplicate: t(

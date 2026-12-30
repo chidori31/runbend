@@ -47,10 +47,13 @@ The trigger can access a privileged context. Keep the report job read-only. Do n
 | `token` | `github.token` | Used only for GitHub API requests to the current repository. |
 | `target` | Empty | Elapsed time goal in seconds, `m:ss` or `4m30s` format. |
 | `percent` | 50 | Whole percent from 0 to 100. |
+| `mask-names` | `false` | With v0.4.0 or later, pass `'true'` to replace job names and IDs, omit the run URL and drop original notes in the summary. |
 
 ## Outputs
 
-`observed`, `projected`, `saved` and `work-saved` are whole seconds. `model` is `needs`, `partial` or `fixed`. `feasible` is `true`, `false` or `n/a`. A downstream check can use these outputs without parsing Markdown. The report also includes limitations and a link to the original run.
+`observed`, `projected`, `saved` and `work-saved` are whole seconds. `model` is `needs`, `partial` or `fixed`. `feasible` is `true`, `false` or `n/a`. A downstream check can use these outputs without parsing Markdown. By default the report also links to the original run.
+
+With `mask-names: 'true'` the job summary uses labels like `Job 1`. Outputs stay identical. Timings can identify the workflow. Review the original run for warnings before relying on the estimate. The setting affects only Runbend's summary. GitHub still shows the repository, workflow and logs.
 
 To try the Action on demand in this repository, use the [manual workflow](../.github/workflows/report.yml). The committed [action bundle](../action/index.mjs) is compiled from [TypeScript](../src/action.ts) and checked for drift in CI.
 
