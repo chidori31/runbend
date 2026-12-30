@@ -1,10 +1,10 @@
 import type { Summary, Target } from '../core/series.ts';
+import { t } from './dom.ts';
 
 // Never include local job, step, repository or file names in the share image.
 export async function seriesCard(data: Summary, target: Target, percent: number, local: boolean) {
   const ru = document.documentElement.lang === 'ru';
-  const t = (en: string, rus: string) => (ru ? rus : en);
-  const unit = t('s', ' с');
+  const unit = t('s', ' с', ' 秒');
   const ink = '#f5f6f7',
     muted = '#c1c6cd',
     lime = '#bef675',
@@ -38,7 +38,7 @@ export async function seriesCard(data: Summary, target: Target, percent: number,
     ctx.textAlign = alignment;
     ctx.fillText(s, x, y);
   };
-  const kind = target.kind === 'job' ? t('Job', 'Задача') : t('Step', 'Шаг');
+  const kind = target.kind === 'job' ? t('Job', 'Задача', '任务') : t('Step', 'Шаг', '步骤');
   const label = local
     ? kind
     : target.name
@@ -52,7 +52,7 @@ export async function seriesCard(data: Summary, target: Target, percent: number,
   ctx.stroke(new Path2D('M57 44h19l5 5-5 5H65M57 54h3M57 63h10l6-6m4 0 5 6'));
   text('Runbend', 103, 64, 31, ink, 710);
   text(
-    local ? t('Local runs', 'Локальные запуски') : 'vitejs/vite   /   CI',
+    local ? t('Local runs', 'Локальные запуски', '本地运行记录') : 'vitejs/vite   /   CI',
     1150,
     62,
     24,
@@ -69,14 +69,18 @@ export async function seriesCard(data: Summary, target: Target, percent: number,
   };
   metric(
     50,
-    t('Median time saved', 'Медианный выигрыш'),
+    t('Median time saved', 'Медианный выигрыш', '节省时间的中位数'),
     `${String(data.median).replace('.', ru ? ',' : '.')}${unit}`,
     lime,
   );
-  metric(432, t('Runs improved', 'Запуски с выигрышем'), `${data.improved} / ${n}`);
-  metric(817, t('Savings range', 'Диапазон'), `${data.low}–${data.high}${unit}`);
+  metric(432, t('Runs improved', 'Запуски с выигрышем', '提前结束的次数'), `${data.improved} / ${n}`);
+  metric(817, t('Savings range', 'Диапазон', '节省时间的范围'), `${data.low}–${data.high}${unit}`);
   text(
-    t('Projected seconds saved per run', 'Прогноз выигрыша в секундах по запускам'),
+    t(
+      'Projected seconds saved per run',
+      'Прогноз выигрыша в секундах по запускам',
+      '每次运行预计节省的时间（秒）',
+    ),
     50,
     321,
     20,
@@ -104,7 +108,11 @@ export async function seriesCard(data: Summary, target: Target, percent: number,
   }
   rect(50, 562, 1100, 1, '#41474c');
   text(
-    t('Simulation with observed delays held fixed', 'Прогноз с сохранением задержек запуска'),
+    t(
+      'Simulation with observed delays held fixed',
+      'Прогноз с сохранением задержек запуска',
+      '模拟时保留原有的启动延迟和等待时间',
+    ),
     50,
     603,
     19,

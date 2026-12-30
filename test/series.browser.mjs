@@ -32,7 +32,7 @@ export async function verifySeries(page, audit) {
     await page.locator('#csv').click();
     return readFile(await (await ready).path(), 'utf8');
   };
-  for (const path of ['', 'ru/']) {
+  for (const path of ['', 'ru/', 'zh/']) {
     const url = new URL(`../dist/site/series/${path}index.html`, import.meta.url);
     await page.goto(`${url.href}#work`);
     await page.locator('#work-list li').first().waitFor();
@@ -49,9 +49,14 @@ export async function verifySeries(page, audit) {
     const linked = await page.locator('#work-link').getAttribute('href');
     assert.match(
       linked,
-      /^https:\/\/chidori31\.github\.io\/runbend\/series\/(?:ru\/)?#work-34842-mac-50$/,
+      /^https:\/\/chidori31\.github\.io\/runbend\/series\/(?:(?:ru|zh)\/)?#work-34842-mac-50$/,
     );
-    assert.equal(await page.locator('#language').evaluate((a) => a.hash), '#work-34842-mac-50');
+    const languages = page.locator('nav a[hreflang]');
+    assert.equal(await languages.count(), 2);
+    assert.deepEqual(await languages.evaluateAll((links) => links.map((a) => a.hash)), [
+      '#work-34842-mac-50',
+      '#work-34842-mac-50',
+    ]);
     assert.equal(await inputs.inputValue(), '1');
     await page.locator('#work-prev').press('Enter');
     assert.equal(await inputs.inputValue(), '2,5');
@@ -101,6 +106,7 @@ export async function verifySeries(page, audit) {
     await page.locator('#work-list li').first().waitFor();
     assert.ok((await text('work-title')).includes(label));
     assert.equal(await page.locator('#work-link').getAttribute('href'), null);
+    assert.deepEqual(await languages.evaluateAll((links) => links.map((a) => a.hash)), ['', '']);
     assert.equal(await page.locator('#work-weighted').isChecked(), false);
     assert.equal(await page.locator('#work-all').isChecked(), false);
     await page.locator('#work summary').click();
@@ -130,7 +136,7 @@ export async function verifySeries(page, audit) {
     await files.setInputFiles(fileJSON([sample[0], { ...sample[1], masked: true }]));
     await page
       .locator('#feedback')
-      .filter({ hasText: /Masked names|Имена в копии/ })
+      .filter({ hasText: /Masked names|Имена в копии|替换后的名称/ })
       .waitFor();
     assert.equal(await page.locator('#bars button').count(), 2);
     const group = Array.from({ length: 40 }, (_, i) => ({
@@ -150,6 +156,15 @@ export async function verifySeries(page, audit) {
     await page.goto(`${url.href}#step`);
     await page.waitForFunction(() => document.querySelector('#hits').textContent === '11 / 11');
     assert.match(await text('median'), /^40/);
+    // Changing languages should preserve a public selection without carrying private state.
+    await page.locator('#bars button').nth(3).press('Enter');
+    await page.locator('#cut').press('ArrowRight');
+    const before = [await text('attempt'), await text('amount'), await text('hits')];
+    const destination = await languages.first().getAttribute('hreflang');
+    await languages.first().click();
+    await page.locator(`html[lang="${destination}"] #lab`).waitFor();
+    assert.deepEqual([await text('attempt'), await text('amount'), await text('hits')], before);
+    assert.equal(await page.locator('#target option:checked').textContent(), 'Test serve');
     await page.goto(`${url.href}#start`);
     await page.locator('#pair').waitFor();
     await audit();
@@ -170,10 +185,10 @@ export async function verifySeries(page, audit) {
     assert.equal(await page.locator('#pair').isVisible(), false);
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'target');
     await page.locator('#target').selectOption({ label: 'Test serve' });
-    assert.equal(await text('median'), path ? '39,5 с' : '39.5s');
+    assert.equal(await text('median'), path === 'ru/' ? '39,5 с' : path === 'zh/' ? '39.5 秒' : '39.5s');
     assert.equal(await csv(), bundledCSV(['-', '--step', 'Test serve'], pair.buffer));
   }
   process.stdout.write(
-    'Series passed both languages, offline uploads, chart, estimates, CSV and axe checks.\n',
+    'Series passed all three languages, offline uploads, chart, estimates, CSV and axe checks.\n',
   );
 }

@@ -1,6 +1,6 @@
 # Would the next Vite runs save 158 seconds?
 
-[Interactive notebook](https://chidori31.github.io/runbend/series/) · [По-русски](https://chidori31.github.io/runbend/series/ru/) · [Eleven snapshots](vite.json) · [All 26 candidate runs](window.json)
+[Interactive notebook](https://chidori31.github.io/runbend/series/) · [По-русски](https://chidori31.github.io/runbend/series/ru/) · [简体中文](https://chidori31.github.io/runbend/series/zh/) · [Eleven snapshots](vite.json) · [All 26 candidate runs](window.json)
 
 On [Vite CI #34830](https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1), cutting the macOS job duration by half would have moved the finish from 6:16 to 3:38. We replayed that change against the next comparable runs. The largest estimated saving was 146 seconds. Two runs saved nothing.
 

@@ -1,4 +1,6 @@
-export const t = (en: string, ru: string) => (document.documentElement.lang === 'ru' ? ru : en);
+import { translator } from './language.ts';
+
+export const t = translator(document.documentElement.lang);
 export function get<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) throw new Error('Missing layout element');

@@ -1,0 +1,32 @@
+<section class="story" id="story">
+  <h2>先分析哪个任务？</h2>
+  <div class="answers">
+    <article>
+      <span class="index">01 / macOS</span>
+      <h3>第一次的收益格外大</h3>
+      <p>在<a href="https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1">用作参照的那次运行</a>中，macOS 任务的耗时减半后能少跑 177 秒，整个流程却只能提前 158 秒结束。余下的 19 秒花在等 Windows 上。</p>
+      <p>随后 11 次可比的运行中，同样的优化预计能省 0 到 146 秒。收益最大的一次也没有达到 158 秒。</p>
+      <a href="https://chidori31.github.io/runbend/#demo=vite&amp;job=161260266265&amp;cut=50&amp;a_job=161260266313&amp;a_cut=50">对比两种方案 →</a>
+    </article>
+    <article>
+      <span class="index">02 / Windows</span>
+      <h3>有两次需要等 Windows</h3>
+      <p>在<a href="https://github.com/vitejs/vite/actions/runs/52250114404/attempts/1">第 34840 次运行</a>中，macOS 在 3:59 完成，Windows 则要到 4:23。再等 4 秒，最后的检查用时 3 秒。无论 macOS 多快，整个流程都需要 4 分 30 秒。</p>
+      <p>如果改为把 Windows 的耗时减半，这次预计能省 24 秒。另一例是<a href="https://github.com/vitejs/vite/actions/runs/52304785528/attempts/1">第 34842 次运行</a>，预计只能省 3 秒。</p>
+      <a href="#windows" data-case="windows">试试优化 Windows →</a>
+    </article>
+    <article>
+      <span class="index">03 / Test serve</span>
+      <h3>有一个步骤每次都能节省时间</h3>
+      <p>如果把六个任务中名为 <code>Test serve</code> 的步骤耗时减半，预计每次能省 31 到 46 秒，中位数为 40 秒。名称不同的 <code>Test serve (bundled dev)</code> 不参与计算。</p>
+      <p>耗时减半是一个假设。要决定是否值得投入，可以先在两个平台上分别分析这个步骤。</p>
+      <a href="#step" data-case="step">试试优化 Test serve →</a>
+    </article>
+  </div>
+  <details>
+    <summary>为什么选这 11 次运行？</summary>
+    <p>从第 34830 次运行之后到 2026 年 12 月 29 日 00:00（UTC），Vite CI 共创建了 26 次由拉取请求触发的运行。其中 13 次失败，1 次取消，还有 1 次成功但跳过了 6 个测试任务。剩下的 11 次有相同的 9 个任务和依赖关系。作为参照的第 34830 次运行不计入中位数。</p>
+    <p>这组样本的时间跨度较短，可能包含相关的代码改动。模拟时保留原始启动延迟和前置任务结束后的等待时间。模型没有考虑运行器资源竞争、工程成本和实际账单。本分析与 Vite 项目无隶属关系。</p>
+    <div class="links"><a href="https://github.com/chidori31/runbend/tree/main/docs/series">方法与公式（英文）</a><a href="https://github.com/chidori31/runbend/blob/main/docs/series/window.json">全部 26 次运行</a><a href="../vite.json" download>11 份快照 · JSON ↓</a></div>
+  </details>
+</section>

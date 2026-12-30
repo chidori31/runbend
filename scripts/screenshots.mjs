@@ -36,8 +36,8 @@ try {
   const pair = page.waitForEvent('download');
   await page.locator('[data-action="png"]').click();
   await (await pair).saveAs('docs/compare.png');
-  for (const lang of ['en', 'ru']) {
-    const path = lang === 'ru' ? 'ru/' : '';
+  for (const lang of ['en', 'ru', 'zh']) {
+    const path = lang === 'en' ? '' : `${lang}/`;
     await page.goto(new URL(`../dist/site/series/${path}index.html`, import.meta.url).href);
     const chart = page.waitForEvent('download');
     await page.locator('#png').click();

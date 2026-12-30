@@ -22,7 +22,12 @@ const target = get<HTMLSelectElement>('target');
 const open = get<HTMLButtonElement>('open');
 const choose = get<HTMLButtonElement>('choose');
 const guide = get<HTMLDetailsElement>('start');
-const language = get<HTMLAnchorElement>('language');
+const languages = document.querySelectorAll<HTMLAnchorElement>('nav a[hreflang]');
+if (location.protocol === 'file:') {
+  for (const link of languages) {
+    if (link.pathname.endsWith('/')) link.pathname += 'index.html';
+  }
+}
 const files = get<HTMLInputElement>('files');
 const restore = get<HTMLButtonElement>('restore');
 const bars = get('bars');
@@ -31,7 +36,7 @@ const format = new Intl.NumberFormat(document.documentElement.lang, {
   maximumFractionDigits: 1,
   useGrouping: false,
 });
-const seconds = (n: number) => format.format(n) + t('s', ' с');
+const seconds = (n: number) => format.format(n) + t('s', ' с', ' 秒');
 const initial = get('intro').cloneNode(true) as HTMLElement;
 const scenarios: Record<string, Target> = {
   mac: { kind: 'job', name: 'Build&Test: node-26, macos-latest' },
@@ -47,7 +52,8 @@ const selected = () => targets[Number(target.value)];
 const current = () => cut.valueAsNumber;
 const number = (i: number) => (local() ? i + 1 : fixtures.numbers[i]);
 const names = (i: number) => (local() ? `${i + 1} · ${graphs[i].run.title}` : `#${number(i)}`);
-const kindName = (kind: Target['kind']) => (kind === 'job' ? t('Job', 'Задача') : t('Step', 'Шаг'));
+const kindName = (kind: Target['kind']) =>
+  kind === 'job' ? t('Job', 'Задача', '任务') : t('Step', 'Шаг', '步骤');
 const preset = (input: string) => (Object.hasOwn(scenarios, input) ? input : 'mac');
 const equal = (a: Target, b: Target) => a.name === b.name && a.kind === b.kind;
 
@@ -71,7 +77,7 @@ function inspect(i: number) {
   const graph = graphs[i];
   get('attempt').textContent = names(i);
   get('result').textContent =
-    `${clock(result.baseline)} → ${clock(result.elapsed)} · ${t('work cut', 'снято работы')} ${seconds(result.workSaved)} · ${t('saved', 'выигрыш')} ${seconds(result.saved)}`;
+    `${clock(result.baseline)} → ${clock(result.elapsed)} · ${t('work cut', 'снято работы', '任务耗时合计减少')} ${seconds(result.workSaved)} · ${t('saved', 'выигрыш', '整个流程节省')} ${seconds(result.saved)}`;
   languageTarget();
   if (work.open) drawWork();
   const source = get<HTMLAnchorElement>('source');
@@ -125,7 +131,7 @@ function draw() {
   for (const [i, row] of details.rows.entries()) {
     const btn = el('button');
     btn.type = 'button';
-    const title = `${names(i)} · ${t('saved', 'выигрыш')} ${seconds(row.saved)}`;
+    const title = `${names(i)} · ${t('saved', 'выигрыш', '整个流程节省')} ${seconds(row.saved)}`;
     btn.title = title;
     btn.addEventListener('click', () => inspect(i));
     const fill = el('span');
@@ -138,8 +144,8 @@ function draw() {
     const track = el('span');
     track.className = 'track';
     track.append(fill);
-    const saved = el('span', t('Seconds saved', 'Выигрыш в секундах'));
-    const ordinal = el('span', t('Run', 'Запуск'));
+    const saved = el('span', t('Seconds saved', 'Выигрыш в секундах', '节省时间（秒）'));
+    const ordinal = el('span', t('Run', 'Запуск', '运行'));
     saved.className = ordinal.className = 'assist';
     btn.append(saved, track, ordinal, el('span', String(i + 1)));
     bars.append(btn);
@@ -155,18 +161,29 @@ function draw() {
   inspect(index);
 }
 
+// Public links name a preset. Language links can also refer to the fixed Vite menu by index.
+function linkedCase(key: string) {
+  const match = /^(work|chart)-(\d+)-(mac|windows|step|t\d+)-(100|[1-9]?\d)$/.exec(key);
+  if (!match) return;
+  const [, panel, run, name, percent] = match;
+  const position = fixtures.numbers.indexOf(Number(run));
+  const option = name.startsWith('t')
+    ? Number(name.slice(1))
+    : viteTargets.findIndex((tgt) => equal(tgt, scenarios[name]));
+  if (position < 0 || !viteTargets[option]) return;
+  return { position, option, percent, panel };
+}
+
 function showCase(key: string, focus = false) {
   if (local()) return;
-  const parts = /^work-(\d+)-(mac|windows|step)-(100|[1-9]?\d)$/.exec(key);
-  const position = parts ? fixtures.numbers.indexOf(Number(parts[1])) : -1;
-  const linked = parts && position >= 0 ? parts : null;
-  const name = linked ? linked[2] : preset(key);
-  const option = targets.findIndex((tgt) => equal(tgt, scenarios[name]));
+  const linked = linkedCase(key);
+  const name = preset(key);
+  const option = linked?.option ?? targets.findIndex((tgt) => equal(tgt, scenarios[name]));
   target.value = String(option);
-  cut.value = linked ? linked[3] : '50';
-  const reveal = key === 'work' || !!linked;
-  index = linked ? position : name === 'mac' && !reveal ? 4 : 5;
-  if (reveal) work.open = true;
+  cut.value = linked?.percent ?? '50';
+  const reveal = key === 'work' || linked?.panel === 'work';
+  index = linked?.position ?? (name === 'mac' && !reveal ? 4 : 5);
+  if (linked || reveal) work.open = reveal;
   draw();
   if (reveal && !get('lab').hidden) work.scrollIntoView({ block: 'start' });
   if (focus) {
@@ -183,12 +200,13 @@ function toggleData() {
   get('feedback').textContent = '';
   const intro = initial.cloneNode(true) as HTMLElement;
   if (local()) {
-    const one = el('h1', t('Compare your CI runs', 'Сравнение запусков CI'));
+    const one = el('h1', t('Compare your CI runs', 'Сравнение запусков CI', '比较多次 CI 运行'));
     const lead = el(
       'p',
       t(
         'Files stay in this tab. Choose a job or step shared across all runs.',
         'Файлы остаются в этой вкладке. Выберите задачу или шаг, который есть во всех запусках.',
+        '文件只在当前标签页中处理。请选择每次运行都包含的任务或步骤。',
       ),
     );
     lead.className = 'lead';
@@ -196,10 +214,10 @@ function toggleData() {
   }
   get('intro').replaceWith(intro);
   const sample = get('sample');
-  const model = t('Dependency models', 'Модели зависимостей');
+  const model = t('Dependency models', 'Модели зависимостей', '依赖模型');
   sample.textContent = local()
-    ? `${t('Your runs', 'Ваши запуски')} · ${graphs.length}`
-    : t('Vite · 11 runs', 'Vite · 11 запусков');
+    ? `${t('Your runs', 'Ваши запуски', '你的运行记录')} · ${graphs.length}`
+    : t('Vite · 11 runs', 'Vite · 11 запусков', 'Vite · 11 次运行');
   if (local()) {
     const models = [...new Set(graphs.map((g) => g.run.model))];
     const note = el('small', `${model} · ${models.join(', ')}`);
@@ -233,30 +251,47 @@ const messages: Record<SeriesInputError['code'], string> = {
   masked: t(
     'Masked names apply to one run only. Choose the original snapshots.',
     'Имена в копии заменены отдельно для каждого запуска. Выберите исходные снимки.',
+    '替换后的名称只在单次运行中有效。请选择保留原始名称的快照。',
   ),
-  count: t('Choose 2–40 snapshots together.', 'Выберите от 2 до 40 снимков одновременно.'),
-  size: t('Choose up to 16 MiB in total.', 'Общий размер файлов должен быть не больше 16 МиБ.'),
+  count: t(
+    'Choose 2–40 snapshots together.',
+    'Выберите от 2 до 40 снимков одновременно.',
+    '请同时选择 2 到 40 份快照。',
+  ),
+  size: t(
+    'Choose up to 16 MiB in total.',
+    'Общий размер файлов должен быть не больше 16 МиБ.',
+    '文件总大小不能超过 16 MiB。',
+  ),
   duplicate: t(
     'The same GitHub attempt appears twice. Remove duplicate attempts.',
     'Одна попытка GitHub встречается дважды. Уберите повторы.',
+    '同一次 GitHub 运行的同一次尝试出现了两次。请移除重复项。',
   ),
   format: t(
     'Use runbend/v1 files from Export → Timing snapshot or the CLI flag --snapshot.',
     'Нужны файлы runbend/v1 из меню Export → Timing snapshot или из CLI с флагом --snapshot.',
+    '请使用通过 Export → Timing snapshot 或命令行参数 --snapshot 导出的 runbend/v1 文件。',
   ),
   common: t(
     'No unique job or shared step appears in every run.',
     'У запусков нет общей задачи с уникальным именем или общего шага.',
+    '没有找到每次运行都包含的唯一任务或同名步骤。',
   ),
 };
 
 function languageTarget() {
-  const match =
-    !local() && work.open
-      ? Object.keys(scenarios).find((k) => equal(scenarios[k], selected()))
-      : undefined;
-  const hash = match ? `work-${number(index)}-${match}-${current()}` : '';
-  language.hash = guide.open ? 'start' : hash;
+  const match = !local()
+    ? Object.keys(scenarios).find((k) => equal(scenarios[k], selected()))
+    : undefined;
+  const hash = work.open && match ? `work-${number(index)}-${match}-${current()}` : '';
+  // Only public demo coordinates can cross pages. Never transfer files or weights.
+  let fragment = '';
+  if (!local()) {
+    const key = match ?? `t${target.value}`;
+    fragment = `${work.open ? 'work' : 'chart'}-${number(index)}-${key}-${current()}`;
+  }
+  for (const link of languages) link.hash = guide.open ? 'start' : fragment;
   publicLink.hidden = !hash || !canonical;
   if (canonical && hash) publicLink.href = `${canonical}#${hash}`;
   else publicLink.removeAttribute('href');
@@ -298,6 +333,7 @@ files.addEventListener('change', async () => {
         : t(
             'Could not read the selection. Check that each file contains valid snapshots.',
             'Не удалось открыть выбранные файлы. Проверьте формат каждого снимка.',
+            '无法读取所选文件。请检查每个文件是否包含有效的快照。',
           );
     feedback.scrollIntoView({ block: 'nearest' });
   } finally {
@@ -322,6 +358,7 @@ get('png').addEventListener('click', async () => {
     get('feedback').textContent = t(
       'PNG export is unavailable. Try CSV.',
       'PNG недоступен. Попробуйте CSV.',
+      '无法导出 PNG。请尝试导出 CSV。',
     );
   }
 });

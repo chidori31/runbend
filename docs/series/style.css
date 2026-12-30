@@ -14,11 +14,17 @@ button{border:0;background:transparent;padding:0}
 button:disabled{opacity:.6;cursor:progress}
 header,footer,.brand,nav,.top,.sub,.tools,.links,.choice,.detail,.axis,.slider label,.kicker,#presets{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header,footer,.top,.sub,.detail,.axis,.slider label{justify-content:space-between}
-header{height:74px;border-bottom:1px solid var(--line);font-size:.92rem;font-weight:540}
+header{min-height:74px;border-bottom:1px solid var(--line);font-size:.92rem;font-weight:540}
 header a,#presets button{text-decoration:none}
 header a:hover{text-decoration:underline}
 .brand{font-size:1.28rem;font-weight:740;letter-spacing:-.04em;gap:9px}
 nav{gap:26px}
+:lang(zh-CN):is(h1,h2,h3,.lead){letter-spacing:normal;line-height:1.35}
+:lang(zh-CN):is(.lead,.answers p,.guide p,.guide ol){line-height:1.75}
+@media(max-width:415px){
+  header{padding:10px 0}
+  header nav{width:100%;justify-content:space-between}
+}
 .kicker,.index{letter-spacing:.045em;font-size:.81rem;font-weight:640}
 .kicker{margin:37px 0 12px;gap:12px}
 .kicker span{color:#554397;text-transform:uppercase}
@@ -132,7 +138,7 @@ footer{margin-top:34px;padding:22px 0 44px;border-top:1px solid var(--line);font
 }
 @media(max-width:640px){
   body{width:94%}
-  header{height:62px;font-size:.84rem;gap:8px}
+  header{min-height:62px;font-size:.84rem;gap:8px}
   nav{gap:14px}
   .brand{font-size:1.12rem;gap:7px}
   .brand svg{width:28px}
