@@ -36,7 +36,9 @@ const css = styles
   .replace('GEIST_SANS', await font('geist'))
   .replace('GEIST_MONO', await font('geist-mono'));
 const notices = `${await utf('LICENSE')}\n${await utf('THIRD_PARTY_NOTICES.md')}`;
+const icon = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121416'/%3E%3Cpath fill='none' stroke='%23c4f768' stroke-width='4' d='M4 8h14l4 4-4 4H8M3 16h2M4 24h9l5-5m4 0 5 5'/%3E%3C/svg%3E">`;
 const viewer = (await utf('src/ui/index.html'))
+  .replace('<!--__ICON__-->', icon)
   .replace('__HASH__', hash)
   .replace('/*__STYLE__*/', () => css)
   .replace('/*__SCRIPT__*/', () => script)
@@ -46,7 +48,7 @@ await writeFile('dist/site/index.html', viewer);
 await writeFile('dist/site/.nojekyll', '');
 await copyFile('src/input/sample.json', 'dist/site/vite.json');
 await publishNote(notices);
-await publishSeries(notices);
+await publishSeries(notices, icon);
 try {
   await copyFile('docs/preview.png', 'dist/site/preview.png');
 } catch (error) {

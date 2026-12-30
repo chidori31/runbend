@@ -10,7 +10,7 @@ const out = 'dist/site/series';
 const get = (path) => readFile(`${dir}/${path}`, 'utf8');
 const dest = `${website}series/`;
 
-export async function publishSeries(notices) {
+export async function publishSeries(notices, icon) {
   const runs = JSON.parse(await get('vite.json'));
   const window = JSON.parse(await get('window.json'));
   const numbers = window.filter((r) => r[4]).map((r) => r[0]);
@@ -61,6 +61,7 @@ export async function publishSeries(notices) {
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
+${icon}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">

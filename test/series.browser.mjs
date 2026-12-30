@@ -35,6 +35,8 @@ export async function verifySeries(page, audit) {
   for (const path of ['', 'ru/']) {
     const url = new URL(`../dist/site/series/${path}index.html`, import.meta.url);
     await page.goto(url.href);
+    const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+    assert.match(icon, /^data:image\/svg\+xml,/);
     await page.locator('#lab').waitFor();
     assert.match(await text('median'), /^52/);
     assert.equal(await text('hits'), '9 / 11');
