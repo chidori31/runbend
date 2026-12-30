@@ -5,6 +5,7 @@ import { series } from '../src/core/series.ts';
 import { read } from '../src/input/read.ts';
 import { project, website } from '../src/report.ts';
 import { translator } from '../src/series/language.ts';
+import { publishRanking } from './rank.mjs';
 
 const dir = 'docs/series';
 const out = 'dist/site/series';
@@ -45,6 +46,7 @@ export async function publishSeries(notices, icon) {
   const styles = css
     .replace('SANS_LATIN', await font('latin'))
     .replace('SANS_CYRILLIC', await font('cyrillic'));
+  await publishRanking({ notices, icon, languages, snapshot, font });
   await mkdir(out, { recursive: true });
   await copyFile(`${dir}/vite.json`, `${out}/vite.json`);
   const alternates = languages
@@ -118,7 +120,7 @@ ${alternates}
  <div id="intro">
   <div class="kicker"><span>${t('Field note', 'Разбор', '案例')} 02</span><b>/</b>vitejs/vite<b>/</b>CI</div>
   <h1>${heading}</h1>
-  <p class="lead">${intro}</p>
+  <p class="lead">${intro} <a href="${website}rank/${path}" target="_blank" rel="noopener noreferrer">${t('Rank changes from one public run link', 'Что ускорить в своём CI по одной публичной ссылке', '用一个公开运行链接比较优化方案')} ↗</a></p>
  </div>
  <noscript><h2>macOS · −50% · ${label}</h2><ol>${plain}</ol></noscript>
  <section id="lab" hidden aria-labelledby="sample">

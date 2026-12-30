@@ -43,6 +43,14 @@ try {
     await page.locator('#png').click();
     await (await chart).saveAs(`docs/series/${lang}.png`);
   }
+  await mkdir('docs/rank', { recursive: true });
+  for (const lang of ['en', 'ru', 'zh']) {
+    const path = lang === 'en' ? '' : `${lang}/`;
+    await page.goto(new URL(`../dist/site/rank/${path}index.html`, import.meta.url).href);
+    const chart = page.waitForEvent('download');
+    await page.locator('#png').click();
+    await (await chart).saveAs(`docs/rank/${lang}.png`);
+  }
 } finally {
   await browser.close();
 }

@@ -2,7 +2,12 @@ import type { Summary, Target } from '../core/series.ts';
 import { t } from './dom.ts';
 
 // Never include local job, step, repository or file names in the share image.
-export async function seriesCard(data: Summary, target: Target, percent: number, local: boolean) {
+export async function seriesCard(
+  data: Summary,
+  target: Target,
+  percent: number,
+  source: 'vite' | 'files' | 'public',
+) {
   const ru = document.documentElement.lang === 'ru';
   const unit = t('s', ' с', ' 秒');
   const ink = '#f5f6f7',
@@ -39,11 +44,12 @@ export async function seriesCard(data: Summary, target: Target, percent: number,
     ctx.fillText(s, x, y);
   };
   const kind = target.kind === 'job' ? t('Job', 'Задача', '任务') : t('Step', 'Шаг', '步骤');
-  const label = local
-    ? kind
-    : target.name
-        .replace(/^Build&Test: node-26, macos-latest$/, 'macOS · Build&Test')
-        .replace(/^Build&Test: node-26, windows-latest$/, 'Windows · Build&Test');
+  const label =
+    source !== 'vite'
+      ? kind
+      : target.name
+          .replace(/^Build&Test: node-26, macos-latest$/, 'macOS · Build&Test')
+          .replace(/^Build&Test: node-26, windows-latest$/, 'Windows · Build&Test');
   const n = data.rows.length;
   rect(0, 0, 1200, 630, '#141619');
   rect(50, 34, 39, 39, lime, 10);
@@ -52,7 +58,11 @@ export async function seriesCard(data: Summary, target: Target, percent: number,
   ctx.stroke(new Path2D('M57 44h19l5 5-5 5H65M57 54h3M57 63h10l6-6m4 0 5 6'));
   text('Runbend', 103, 64, 31, ink, 710);
   text(
-    local ? t('Local runs', 'Локальные запуски', '本地运行记录') : 'vitejs/vite   /   CI',
+    source === 'public'
+      ? t('Public runs', 'Публичные запуски', '公开运行记录')
+      : source === 'files'
+        ? t('Local runs', 'Локальные запуски', '本地运行记录')
+        : 'vitejs/vite   /   CI',
     1150,
     62,
     24,

@@ -352,7 +352,7 @@ get('csv').addEventListener('click', exportCSV);
 get('png').addEventListener('click', async () => {
   const name = `runbend-${selected().kind}-${current()}.png`;
   try {
-    const blob = await seriesCard(details, selected(), current(), local());
+    const blob = await seriesCard(details, selected(), current(), local() ? 'files' : 'vite');
     download(blob, name);
   } catch {
     get('feedback').textContent = t(

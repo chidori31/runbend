@@ -33,6 +33,8 @@ Runbend 用一次已完成的 GitHub Actions 运行记录来模拟优化效果�
 
 ## 分析自己的工作流
 
+[**粘贴一个公开的运行链接，比较多种优化方案 →**](https://chidori31.github.io/runbend/rank/zh/) 选择一次首次尝试即成功的运行。浏览器将直接向 GitHub 查询同一工作流的历史，比较任务名称和依赖关系匹配的 2 至 5 次运行。可以按提前结束的次数或节省时间的中位数排序。支持下载全部快照，供离线复核。[筛选规则与实例](docs/ranking.md)
+
 1. 打开 [Runbend](https://chidori31.github.io/runbend/)，点 **Load run**，粘贴一次已完成的公开运行的 GitHub Actions 链接。也可以点 **Local file** 载入本地快照。
 2. 点选一个任务或步骤，调整耗时缩减比例。点 **Pin result** 保留方案 A，再试方案 B。两个方案都使用原始耗时。
 3. 如果有明确的时间目标，点 **Target time** 并锁定无法优化的任务。[在这个 4 分钟的示例里](https://chidori31.github.io/runbend/#demo=vite&target=240&cap=50&a_step=Test+serve&a_cut=50)，方案 B 从两个任务合计减去 136 秒，比方案 A 少减 36 秒，工作流却能早 85 秒结束。

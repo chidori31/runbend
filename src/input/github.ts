@@ -1,7 +1,7 @@
 import type { Graph } from '../core/model.ts';
 import { limits } from '../core/model.ts';
 import { fileLimit, object, parseJSON, read } from './read.ts';
-import { reference, runURL } from './url.ts';
+import { type Reference, reference, runURL } from './url.ts';
 
 export interface RequestOptions {
   token?: string;
@@ -61,12 +61,24 @@ async function get(path: string, options: RequestOptions, raw = false): Promise<
   return body(response, raw ? 1024 * 1024 : fileLimit);
 }
 
+export { get as githubText };
+
 /** Pin jobs to one attempt. Fetch definitions only from that repo at its reported head SHA. */
 export async function fetchRun(url: string, options: RequestOptions = {}): Promise<Graph> {
   const ref = reference(url);
   const root = `${ref.repo}/actions/runs/${ref.id}`;
   const path = ref.attempt ? `${root}/attempts/${ref.attempt}` : root;
   const meta = object(parseJSON(await get(path, options)));
+  return fetchAttempt(ref, meta, options);
+}
+
+/** Run listings carry the same timing metadata. Keep validation and pagination in one place. */
+export async function fetchAttempt(
+  ref: Reference,
+  meta: Record<string, unknown>,
+  options: RequestOptions,
+): Promise<Graph> {
+  const root = `${ref.repo}/actions/runs/${ref.id}`;
   if (meta.status !== 'completed')
     throw new Error('This run has not finished yet. Choose a completed attempt.');
   const attempt = Number(meta.run_attempt);

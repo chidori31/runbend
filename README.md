@@ -34,7 +34,9 @@ We tried the macOS change on the [next 11 comparable Vite runs](https://chidori3
 
 [**Why 105 seconds can save zero time →**](https://chidori31.github.io/runbend/series/#work) On #34840, Windows still holds the finish at 4:30. The sum of job durations rounded up separately falls from 23 to 21 minutes. Inspect the critical jobs and try your own weights. [Method](docs/series/#why-105-seconds-of-work-can-save-zero-time)
 
-[**Compare your own runs →**](https://chidori31.github.io/runbend/series/#start) In the viewer, choose **Export → Timing snapshot** for each run. Open 2–40 snapshots together, choose a job or step and export a chart or CSV. Your files stay in the tab. The import guide includes two Vite runs in one JSON file. [Sample and method](docs/series/)
+[**Rank changes from one public run link →**](https://chidori31.github.io/runbend/rank/) Paste a first-attempt success. Compare up to five runs with matching jobs and dependencies. Sort by how often a change helps or by the median time saved. [Try it on Runbend’s own CI](docs/ranking.md) and check the estimates offline.
+
+[**Compare local snapshots →**](https://chidori31.github.io/runbend/series/#start) In the viewer, choose **Export → Timing snapshot** for each run. Open 2–40 snapshots together, choose a job or step and export a chart or CSV. Your files stay in the tab. The import guide includes two Vite runs in one JSON file. [Sample and method](docs/series/)
 
 Reproduce the 11-run estimate offline with [one CLI file](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs) and Node.js 22.18+.
 

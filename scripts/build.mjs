@@ -55,7 +55,17 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 // Only list public pages. Scenario links and imported runs stay out of the sitemap.
-const paths = ['', '98-seconds/', '98-seconds/ru/', 'series/', 'series/ru/', 'series/zh/'];
+const paths = [
+  '',
+  '98-seconds/',
+  '98-seconds/ru/',
+  'series/',
+  'series/ru/',
+  'series/zh/',
+  'rank/',
+  'rank/ru/',
+  'rank/zh/',
+];
 const entries = [];
 for (const path of paths) {
   const url = website + path;

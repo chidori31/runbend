@@ -115,6 +115,7 @@ export function loader(local = false) {
         : html`<form id="url-form">
       <label>GitHub Actions run URL<input id="url" type="url" placeholder="https://github.com/owner/repo/actions/runs/…" required autocomplete="off" spellcheck="false"/></label>
       <p>Use a completed public run. Your browser requests timing data and workflow YAML directly from GitHub. No token needed.</p>
+      <p>Want to see which change helps most often? <a href="${website}rank/" target="_blank" rel="noopener noreferrer">Compare up to 5 public runs from one link ${icon('external', 13)}</a></p>
       <p>For a private repository, use <button type="button" data-action="local" class="text-btn">local files</button> or the <a href="${project}/blob/main/docs/cli.md" target="_blank" rel="noreferrer">CLI</a>.</p>
       <div class="dialog-error" role="alert"></div><button class="btn primary" type="submit">Analyze run ${icon('arrow')}</button>
     </form>`

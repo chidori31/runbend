@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { verifyRanking } from './rank.browser.mjs';
 import { verifySeries } from './series.browser.mjs';
 
 const channel = process.env.PLAYWRIGHT_CHANNEL;
@@ -368,6 +369,7 @@ try {
   assert.ok(await page.locator('.saved-metric').evaluate((el) => el.getBoundingClientRect().top >= -1));
   await audit();
   await verifySeries(page, audit);
+  await verifyRanking(page, audit);
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
   process.stdout.write(
