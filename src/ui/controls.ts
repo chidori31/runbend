@@ -67,7 +67,7 @@ function goalControls(s: Session) {
       <p>${rows.length ? `One optimal plan across ${rows.length} ${rows.length === 1 ? 'job' : 'jobs'}. Fixed gaps are preserved.` : 'The observed run already meets your target.'}</p>
     </div>`
         : html`<div class="plan-summary warn"><strong>Target out of reach</strong>
-      <p>Even cutting every eligible job by ${s.cap}% only gets to ${duration(plan.earliest)}. Try a higher cap or a later finish.</p>
+      <p>Even cutting every eligible job by ${s.cap}% only gets to ${duration(plan.earliest)}. ${s.cap < 100 ? 'Try a higher cap or a later finish.' : 'Try a later finish.'}</p>
       <button class="text-btn" type="button" data-action="earliest">Solve for ${duration(plan.earliest)} ${icon('arrow', 14)}</button>
     </div>`
     }

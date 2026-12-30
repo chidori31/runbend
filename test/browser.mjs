@@ -191,6 +191,16 @@ try {
   await page.goto(`${here}#demo=vite&target=4m`);
   await page.locator('.plan-summary').waitFor();
   assert.equal(await text('.plan-summary strong'), '2m 16s');
+  await page.locator('#deadline').fill('1s');
+  await page.locator('#deadline').press('Enter');
+  assert.equal(await page.locator('#cap').inputValue(), '50');
+  assert.match(await text('.plan-summary.warn'), /higher cap/);
+  await page.locator('#cap').selectOption('100');
+  assert.doesNotMatch(await text('.plan-summary.warn'), /higher cap/);
+  assert.match(await text('.plan-summary.warn'), /later finish/);
+  await page.getByRole('button', { name: 'Solve for 15s' }).press('Enter');
+  assert.equal(await page.locator('#deadline').inputValue(), '0:15');
+  assert.match(await text('.plan-summary'), /minimum total cut/);
   await page.goto(`${here}#run=vitejs/vite/52150544006/1&job=161260266313&cut=50`);
   await page.locator('#shared-form').waitFor();
   assert.match(await text('#shared-form'), /vitejs\/vite\/actions\/runs\/52150544006\/attempts\/1/);
