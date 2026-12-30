@@ -823,6 +823,7 @@ dialog::backdrop {
     box-shadow: 0 6px 12px -10px #000;
   }
   .lane,
+  .plan-list,
   .controls {
     scroll-margin-top: 125px;
   }
@@ -854,6 +855,7 @@ dialog::backdrop {
     transform: translateX(-15%);
   }
   .lane,
+  .plan-list,
   .controls {
     scroll-margin-top: 160px;
   }

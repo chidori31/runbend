@@ -18,9 +18,29 @@ let timer = 0;
 
 const seed = JSON.parse(get('#seed').textContent ?? '{}');
 const invitations = new WeakMap<HTMLFormElement, Scenario>();
+const planSize = new ResizeObserver(updatePlanTabStop);
 let s = seed.run ? new Session(read(seed.run), 'local', seed.experiment, seed.pinned) : example();
 render(get('#nav'), header());
 render(root, page(s));
+watchPlan();
+
+function updatePlanTabStop() {
+  const list = root.querySelector<HTMLElement>('.plan-list');
+  if (!list) return;
+  if (list.scrollHeight > list.clientHeight) list.tabIndex = 0;
+  else list.removeAttribute('tabindex');
+}
+
+function watchPlan() {
+  planSize.disconnect();
+  const list = root.querySelector<HTMLElement>('.plan-list');
+  if (!list) return;
+  updatePlanTabStop();
+  planSize.observe(list);
+  list.onfocus = () => {
+    if (list.matches(':focus-visible')) list.scrollIntoView({ block: 'nearest' });
+  };
+}
 
 function notify(message: string) {
   toast.textContent = message;
@@ -46,6 +66,7 @@ function load(next: Session, fromLink = false) {
   }
   if (modal.open) modal.close();
   render(root, page(s));
+  watchPlan();
   window.scrollTo(0, 0);
 }
 
@@ -62,6 +83,7 @@ function refresh(focus?: string) {
   render(get('#metrics'), metrics(s));
   updateComparison();
   render(get('#stage'), stage(s));
+  watchPlan();
   get('#chart').scrollTop = previous;
   if (focus) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
 }

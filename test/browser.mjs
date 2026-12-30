@@ -191,6 +191,7 @@ try {
   await page.goto(`${here}#demo=vite&target=4m`);
   await page.locator('.plan-summary').waitFor();
   assert.equal(await text('.plan-summary strong'), '2m 16s');
+  assert.equal(await page.locator('.plan-list').getAttribute('tabindex'), null);
   await page.locator('#deadline').fill('1s');
   await page.locator('#deadline').press('Enter');
   assert.equal(await page.locator('#cap').inputValue(), '50');
@@ -201,6 +202,21 @@ try {
   await page.getByRole('button', { name: 'Solve for 15s' }).press('Enter');
   assert.equal(await page.locator('#deadline').inputValue(), '0:15');
   assert.match(await text('.plan-summary'), /minimum total cut/);
+  const plan = page.locator('.plan-list');
+  await page.locator('.locks').press('Tab');
+  assert.equal(await plan.getAttribute('tabindex'), '0');
+  assert.equal(await plan.evaluate((list) => document.activeElement === list), true);
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => {
+    const list = document.querySelector('.plan-list');
+    return list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+  });
+  await audit();
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(
+    await page.locator('.locks').evaluate((button) => document.activeElement === button),
+    true,
+  );
   await page.goto(`${here}#run=vitejs/vite/52150544006/1&job=161260266313&cut=50`);
   await page.locator('#shared-form').waitFor();
   assert.match(await text('#shared-form'), /vitejs\/vite\/actions\/runs\/52150544006\/attempts\/1/);

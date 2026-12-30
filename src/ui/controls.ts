@@ -74,7 +74,7 @@ function goalControls(s: Session) {
     ${
       plan.feasible &&
       rows.length > 0 &&
-      html`<div class="plan-list">${rows.map(
+      html`<div class="plan-list" role="region" aria-label="Planned cuts by job">${rows.map(
         ({ job, time }) => html`<div>
       <span title="${job.name}">${compact(job.name)}</span><b>−${duration(time.cut)}</b>
     </div>`,
