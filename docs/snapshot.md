@@ -18,6 +18,23 @@ A snapshot describes one observed schedule. Author one by hand, or export it fro
 
 The run ends at 106 seconds. Cutting Web alone saves zero elapsed seconds. Cutting Build by 10 seconds saves all 10. Run `node dist/runbend.mjs examples/fork.json --target 1:36` to try the solver.
 
+## Compare a repeated step across parallel jobs
+
+The invented [repeated-step snapshot](../examples/repeated-step.json) has Build first, then Web (80 seconds) and API (90 seconds) in parallel, then Package after both. The original finish is 110 seconds. API is the slower branch. Web has two steps named Install (12 and 8 seconds); API has one (4 seconds).
+
+```sh
+node dist/runbend.mjs examples/repeated-step.json --job Web --vs --step Install
+```
+
+Both scenarios use the default 50% cut:
+
+| Scenario | Job time saved (`workSaved`) | Elapsed time saved (`saved`) |
+| --- | ---: | ---: |
+| A: shorten Web | 40 s | 0 s |
+| B: shorten all Install steps | 12 s | 2 s |
+
+A cuts Web to 40 seconds, but API and the finish are unchanged. B aggregates the two Web Install steps (20 seconds), cutting 10 seconds there and 2 seconds on API. API remains the slower branch at 88 seconds and the run ends at 108 seconds. Add `--json` to inspect both savings numerically.
+
 ## Fields
 
 - `format` must be `runbend/v1`. Use a short `title`. An optional `source` must be a GitHub Actions run URL.

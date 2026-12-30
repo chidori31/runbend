@@ -1,0 +1,57 @@
+{
+  "format": "runbend/v1",
+  "title": "Repeated Install across parallel jobs",
+  "model": "manual",
+  "jobs": [
+    {
+      "id": "build",
+      "name": "Build",
+      "start": 0,
+      "duration": 10
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "start": 10,
+      "duration": 80,
+      "needs": [
+        "build"
+      ],
+      "steps": [
+        {
+          "name": "Install",
+          "duration": 12
+        },
+        {
+          "name": "Install",
+          "duration": 8
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "name": "API",
+      "start": 10,
+      "duration": 90,
+      "needs": [
+        "build"
+      ],
+      "steps": [
+        {
+          "name": "Install",
+          "duration": 4
+        }
+      ]
+    },
+    {
+      "id": "package",
+      "name": "Package",
+      "start": 100,
+      "duration": 10,
+      "needs": [
+        "web",
+        "api"
+      ]
+    }
+  ]
+}
