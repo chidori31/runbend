@@ -27,6 +27,8 @@ Runbend 用一次已完成的 GitHub Actions 运行记录来模拟优化效果�
 
 在[随后 11 次可比的运行](https://chidori31.github.io/runbend/series/)中，单独把 macOS 任务耗时减半，预计能让 9 次运行提前结束，节省时间的中位数为 52 秒，另外 2 次没有收益。把六个任务中的 [`Test serve` 耗时减半](https://chidori31.github.io/runbend/series/#step)，11 次都能提前结束，每次节省 31 到 46 秒，中位数为 40 秒。
 
+[**为什么少运行 105 秒，CI 却没有提前结束？**](https://chidori31.github.io/runbend/series/#work) 在第 34840 次运行中，CI 仍需等待 Windows，整个流程仍耗时 4 分 30 秒。将每个任务的运行时间分别向上取整到分钟后再求和，总量从 23 分钟降至 21 分钟。可以查看哪些任务决定了结束时间，并为节省的分钟设置权重。
+
 这里按步骤名精确匹配。另一个步骤 `Test serve (bundled dev)` 不在计算范围内。[样本筛选方法、原始数据和每次的结果](docs/series/)
 
 ## 分析自己的工作流

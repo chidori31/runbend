@@ -124,3 +124,37 @@ test('reject ambiguous series options, remote inputs and single-run flags before
   await assert.rejects(run('--series', '-', '-'), /stdin/);
   await assert.rejects(run('--series', ...Array(41).fill('missing.json')), /40/);
 });
+
+test('--explain opts into per-job names, slack and rounded minutes without changing ordinary exports', async () => {
+  const flags = ['--job', mac, '--explain'];
+  const text = (await demo(...flags)).output;
+  assert.match(text, /34840.*23 → 21 min/);
+  assert.match(text, /windows-latest/);
+  assert.match(text, /rounded up per job/i);
+  const old = JSON.parse((await demo('--job', mac, '--json')).output);
+  assert.ok(!('jobs' in old.rows[5]));
+  const data = JSON.parse((await demo(...flags, '--json')).output);
+  assert.equal(data.format, 'runbend/explain-v1');
+  assert.equal(data.rows.length, 11);
+  const line = data.rows[5];
+  assert.deepEqual(
+    [line.runNumber, line.workSaved, line.saved, line.minutesBefore, line.minutesAfter],
+    [34840, 105, 0, 23, 21],
+  );
+  assert.deepEqual(
+    line.jobs
+      .filter((j: { slackBefore: number }) => j.slackBefore === 0)
+      .map((j: { name: string }) => j.name),
+    ['Get changed files', 'Build&Test: node-26, windows-latest', 'Build & Test Passed or Skipped'],
+  );
+  for (const [k, v] of Object.entries(old.rows[5])) assert.deepEqual(line[k], v);
+  for (const extra of [
+    ['--explain'],
+    [...flags, '--csv'],
+    [...flags, '--markdown'],
+    [...flags, '--explain'],
+  ]) {
+    await assert.rejects(demo(...extra), /--/);
+  }
+  await assert.rejects(run('--demo', '--explain'), /--series/);
+});

@@ -46,16 +46,18 @@ export function sharedTargets(graphs: Graph[]): Target[] {
   );
 }
 
-export function measure(graph: Graph, target: Target, percent: number): Measurement {
-  let cuts: Map<string, number>;
+export function targetCuts(graph: Graph, target: Target, percent: number) {
   if (target.kind === 'job') {
     const matches = graph.nodes.filter(({ job }) => job.name === target.name);
     if (matches.length !== 1) throw new Error('Expected one job with this exact name in every run.');
     const { job } = matches[0];
-    cuts = new Map([[job.id, fraction(job.duration, percent)]]);
-  } else {
-    cuts = stepCuts(graph, target.name, percent);
+    return new Map([[job.id, fraction(job.duration, percent)]]);
   }
+  return stepCuts(graph, target.name, percent);
+}
+
+export function measure(graph: Graph, target: Target, percent: number): Measurement {
+  const cuts = targetCuts(graph, target, percent);
   const { elapsed, workSaved, saved } = replay(graph, cuts);
   return { baseline: graph.baseline, elapsed, workSaved, saved, affectedJobs: cuts.size };
 }

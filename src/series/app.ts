@@ -8,17 +8,12 @@ import { Session } from '../ui/state.ts';
 import { seriesCard } from './card.ts';
 import { seriesCSV } from './csv.ts';
 
-const t = (en: string, ru: string) => (document.documentElement.lang === 'ru' ? ru : en);
-function get<T extends HTMLElement = HTMLElement>(id: string): T {
-  const el = document.getElementById(id);
-  if (!el) throw new Error('Missing layout element');
-  return el as T;
-}
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '') => {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  return node;
-};
+import { el, get, t } from './dom.ts';
+import { resetWork, workDetails } from './work.ts';
+
+const work = get<HTMLDetailsElement>('work');
+const publicLink = get<HTMLAnchorElement>('work-link');
+const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
 const fixtures = JSON.parse(get('fixtures').textContent ?? '') as { runs: unknown[]; numbers: number[] };
 const vite = fixtures.runs.map((run) => read(run));
 const viteTargets = sharedTargets(vite);
@@ -77,6 +72,8 @@ function inspect(i: number) {
   get('attempt').textContent = names(i);
   get('result').textContent =
     `${clock(result.baseline)} → ${clock(result.elapsed)} · ${t('work cut', 'снято работы')} ${seconds(result.workSaved)} · ${t('saved', 'выигрыш')} ${seconds(result.saved)}`;
+  languageTarget();
+  if (work.open) drawWork();
   const source = get<HTMLAnchorElement>('source');
   const replay = get<HTMLAnchorElement>('replay');
   for (const a of [source, replay]) {
@@ -100,6 +97,10 @@ function inspect(i: number) {
     source.href = graph.run.source;
     source.hidden = false;
   }
+}
+
+function drawWork() {
+  workDetails(graphs[index], names(index), selected(), current(), details.rows[index]);
 }
 
 function draw() {
@@ -155,13 +156,19 @@ function draw() {
 }
 
 function showCase(key: string, focus = false) {
-  const name = preset(key);
   if (local()) return;
+  const parts = /^work-(\d+)-(mac|windows|step)-(100|[1-9]?\d)$/.exec(key);
+  const position = parts ? fixtures.numbers.indexOf(Number(parts[1])) : -1;
+  const linked = parts && position >= 0 ? parts : null;
+  const name = linked ? linked[2] : preset(key);
   const option = targets.findIndex((tgt) => equal(tgt, scenarios[name]));
   target.value = String(option);
-  cut.value = '50';
-  index = name === 'mac' ? 4 : 5;
+  cut.value = linked ? linked[3] : '50';
+  const reveal = key === 'work' || !!linked;
+  index = linked ? position : name === 'mac' && !reveal ? 4 : 5;
+  if (reveal) work.open = true;
   draw();
+  if (reveal && !get('lab').hidden) work.scrollIntoView({ block: 'start' });
   if (focus) {
     get('target').focus({ preventScroll: true });
     get('lab').scrollIntoView({ block: 'start' });
@@ -169,6 +176,7 @@ function showCase(key: string, focus = false) {
 }
 
 function toggleData() {
+  resetWork();
   get('story').hidden = local();
   get('presets').hidden = local();
   restore.hidden = !local();
@@ -242,9 +250,24 @@ const messages: Record<SeriesInputError['code'], string> = {
   ),
 };
 
-guide.addEventListener('toggle', () => {
-  language.hash = guide.open ? 'start' : '';
+function languageTarget() {
+  const match =
+    !local() && work.open
+      ? Object.keys(scenarios).find((k) => equal(scenarios[k], selected()))
+      : undefined;
+  const hash = match ? `work-${number(index)}-${match}-${current()}` : '';
+  language.hash = guide.open ? 'start' : hash;
+  publicLink.hidden = !hash || !canonical;
+  if (canonical && hash) publicLink.href = `${canonical}#${hash}`;
+  else publicLink.removeAttribute('href');
+}
+guide.addEventListener('toggle', languageTarget);
+work.addEventListener('toggle', () => {
+  if (work.open) drawWork();
+  languageTarget();
 });
+get('work-prev').addEventListener('click', () => inspect((index + graphs.length - 1) % graphs.length));
+get('work-next').addEventListener('click', () => inspect((index + 1) % graphs.length));
 get('pair').addEventListener('click', () => {
   // The download is always the same public sample, even after importing local files.
   download(
@@ -318,3 +341,4 @@ window.addEventListener('hashchange', () => {
 toggleData();
 guide.open = location.hash === '#start';
 get('lab').hidden = false;
+if (work.open) work.scrollIntoView({ block: 'start' });

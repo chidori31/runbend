@@ -2,6 +2,7 @@
 
 ## 0.4.0
 
+- See [why 105 seconds of work can save zero time](https://chidori31.github.io/runbend/series/#work). Compare the jobs with zero slack and rounded runner minutes before and after each change. Set your own weights in the browser or inspect all jobs with [`--series --explain`](docs/cli.md#explain-runner-minutes-and-slack). Existing exports stay unchanged.
 - Inspect a [copy without names](docs/cli.md#share-one-run-without-names) in **Export → Preview without names**, or pass `--mask-names` to the CLI. Keep both experiments, locks, repeated steps, timings and dependencies. Review the result before sharing. Numbered labels only apply to one run.
 - Use `mask-names: 'true'` in the GitHub Action to replace names and omit the original link and notes from the summary. Numeric outputs stay the same.
 - Reach every row of a long target plan using Tab and End. Plans that already fit have no extra tab stop.

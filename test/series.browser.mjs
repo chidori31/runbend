@@ -34,6 +34,36 @@ export async function verifySeries(page, audit) {
   };
   for (const path of ['', 'ru/']) {
     const url = new URL(`../dist/site/series/${path}index.html`, import.meta.url);
+    await page.goto(`${url.href}#work`);
+    await page.locator('#work-list li').first().waitFor();
+    assert.equal(await text('work-title'), '#34840');
+    assert.equal(await text('work-time'), '4:30 → 4:30');
+    assert.equal(await text('work-minutes'), '23 → 21');
+    const inputs = page.locator('.job-weight input');
+    await page.locator('#work-weighted').check();
+    await inputs.fill('2,5');
+    assert.match(await text('work-total'), /· 5$/);
+    await page.locator('#work-next').press('Enter');
+    assert.equal(await text('work-title'), '#34842');
+    assert.equal(await text('work-minutes'), '24 → 22');
+    const linked = await page.locator('#work-link').getAttribute('href');
+    assert.match(
+      linked,
+      /^https:\/\/chidori31\.github\.io\/runbend\/series\/(?:ru\/)?#work-34842-mac-50$/,
+    );
+    assert.equal(await page.locator('#language').evaluate((a) => a.hash), '#work-34842-mac-50');
+    assert.equal(await inputs.inputValue(), '1');
+    await page.locator('#work-prev').press('Enter');
+    assert.equal(await inputs.inputValue(), '2,5');
+    await inputs.fill('2e5');
+    assert.equal(await inputs.getAttribute('aria-invalid'), 'true');
+    assert.match(await text('work-total'), /4$/);
+    await page.locator('#work-reset').click();
+    assert.equal(await inputs.inputValue(), '1');
+    await audit();
+    await page.locator('#work-all').check();
+    assert.equal(await page.locator('#work-list li').count(), 9);
+    await page.locator('#work summary').click();
     await page.goto(url.href);
     const icon = await page.locator('link[rel="icon"]').getAttribute('href');
     assert.match(icon, /^data:image\/svg\+xml,/);
@@ -67,6 +97,13 @@ export async function verifySeries(page, audit) {
     const items = sample.slice(0, 2).map((s, i) => fileJSON({ ...s, title: label }, `local-${i}.json`));
     await files.setInputFiles(items);
     await page.locator('#restore').waitFor();
+    await page.locator('#work summary').click();
+    await page.locator('#work-list li').first().waitFor();
+    assert.ok((await text('work-title')).includes(label));
+    assert.equal(await page.locator('#work-link').getAttribute('href'), null);
+    assert.equal(await page.locator('#work-weighted').isChecked(), false);
+    assert.equal(await page.locator('#work-all').isChecked(), false);
+    await page.locator('#work summary').click();
     const png = page.waitForEvent('download');
     await page.locator('#png').click();
     const bytes = await readFile(await (await png).path());

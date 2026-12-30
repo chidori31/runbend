@@ -1,5 +1,6 @@
 import vite from '../../docs/series/vite.json' with { type: 'json' };
 import windowRows from '../../docs/series/window.json' with { type: 'json' };
+import { explain } from '../core/explain.ts';
 import { series, type Target } from '../core/series.ts';
 import { fileLimit } from '../input/read.ts';
 import { maxRuns, SeriesInputError, snapshots } from '../input/series.ts';
@@ -40,6 +41,7 @@ async function load(paths: string[], local: (path: string, maximum: number) => P
 
 interface Options {
   target?: Target;
+  explainJobs?: boolean;
   percent: number;
   format: 'terminal' | 'json' | 'markdown' | 'csv';
 }
@@ -47,7 +49,7 @@ interface Options {
 export async function seriesOutput(
   paths: string[],
   local: (path: string, maximum: number) => Promise<string>,
-  { target, percent, format }: Options,
+  { target, percent, format, explainJobs }: Options,
 ) {
   const { graphs, targets } = await load(paths, local);
   const runs = graphs.length;
@@ -69,6 +71,7 @@ export async function seriesOutput(
   const numbers = paths.length ? [] : windowRows.filter((r) => r[4]).map((r) => Number(r[0]));
   const result = series(graphs, target, percent);
   if (format === 'csv') return seriesCSV(result, percent, numbers);
+  const explanations = explainJobs ? graphs.map((g) => explain(g, target, percent)) : undefined;
   const rows = result.rows.map((m, i) => ({
     row: i + 1,
     runNumber: numbers[i],
@@ -76,6 +79,25 @@ export async function seriesOutput(
     ...m,
   }));
   if (format === 'json') {
+    if (explanations) {
+      return JSON.stringify(
+        {
+          format: 'runbend/explain-v1',
+          units: {
+            time: 'seconds',
+            minutesBefore: 'whole minutes per job, rounded up',
+            minutesAfter: 'whole minutes per job, rounded up',
+          },
+          target,
+          percent,
+          assumption,
+          ...result,
+          rows: rows.map((row, i) => ({ ...row, ...explanations[i] })),
+        },
+        null,
+        2,
+      );
+    }
     return JSON.stringify(
       { format: 'runbend/series-v1', unit: 'seconds', target, percent, assumption, ...result, rows },
       null,
@@ -112,6 +134,34 @@ export async function seriesOutput(
       `Times in seconds. ${note}`,
     ].join('\n');
   }
+  const extra = explanations
+    ? [
+        '',
+        'Job durations rounded up per job. Estimates exclude gaps and billing rules.',
+        'Zero slack means a delay would move the finish. Ties are included.',
+        ...explanations.flatMap((e, i) => {
+          const row = rows[i];
+          const id = row.runNumber ? `#${row.runNumber}` : `Row ${row.row}`;
+          const names = (key: 'slackBefore' | 'slackAfter') =>
+            e.jobs
+              .filter((j) => !j[key])
+              .map((j) => `[${j.number}] ${j.name}`)
+              .join(' · ');
+          return [
+            '',
+            `${id} · ${e.minutesBefore} → ${e.minutesAfter} min · ${row.workSaved}s less work · ${row.saved ? `${row.saved}s earlier` : 'same finish'}`,
+            `  Zero slack before  ${names('slackBefore')}`,
+            `  Zero slack after   ${names('slackAfter')}`,
+            ...e.jobs
+              .filter((j) => j.cut > 0)
+              .map(
+                (j) =>
+                  `  [${j.number}] ${j.name} · ${j.seconds} → ${j.seconds - j.cut}s · ${j.minutesBefore} → ${j.minutesAfter} min · slack ${j.slackBefore} → ${j.slackAfter}s`,
+              ),
+          ];
+        }),
+      ]
+    : [];
   const lines = [headers, ...values];
   const widths = headers.map((_, i) => Math.max(...lines.map((row) => row[i].length)));
   return [
@@ -121,5 +171,6 @@ export async function seriesOutput(
     ...lines.map((row) => row.map((v, i) => v.padStart(widths[i])).join('  ')),
     '',
     `Times in seconds. ${note}`,
+    ...extra,
   ].join('\n');
 }

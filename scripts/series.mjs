@@ -147,6 +147,37 @@ ${icon}
    </div>
   </div>
   <div class="sub"><p id="assumption">${t('Estimates keep start delays and dependency gaps fixed.', 'Прогноз сохраняет задержки старта и паузы после зависимостей.')}</p><button id="png">PNG ↓</button><button id="csv">CSV ↓</button></div>
+  <details id="work">
+   <summary>${t('What sets the finish? See critical jobs and runner minutes', 'От чего зависит финиш? Критические задачи и минуты раннеров')}</summary>
+   <div class="work-head">
+    <div><h3 id="work-title"></h3><div id="work-target"></div></div>
+    <div class="tools">
+     <a id="work-link" hidden target="_blank" rel="noopener noreferrer">${t('Vite link without weights', 'Ссылка на пример без весов')} ↗</a>
+     <button id="work-prev" type="button" aria-label="${t('Previous run', 'Предыдущий запуск')}">←</button>
+     <button id="work-next" type="button" aria-label="${t('Next run', 'Следующий запуск')}">→</button>
+    </div>
+   </div>
+   <div id="work-stats" aria-live="polite" aria-atomic="true">
+    <div><span>${t('CI finish', 'Время CI')}</span><strong id="work-time"></strong><small id="work-saved"></small></div>
+    <div><span>${t('Runner minutes', 'Минуты раннеров')}</span><strong id="work-minutes"></strong><small id="work-cut"></small></div>
+   </div>
+   <p>${t('Zero slack means a delay to that job would delay CI. Several jobs can tie. The list shows critical and shortened jobs, before → after.', 'Нулевой запас означает, что при задержке этой задачи финиш CI тоже сдвинется. В списке критические и сокращённые задачи. Слева от стрелки исходные данные, справа прогноз.')}</p>
+   <div id="work-units">
+    <div class="work-options"><label><input id="work-weighted" type="checkbox"> ${t('Weight saved minutes', 'Задать вес сэкономленных минут')}</label><button type="button" id="work-reset" hidden>${t('Reset weights', 'Сбросить веса')}</button></div>
+    <div id="work-help" hidden>${t('Each minute saved counts as one unit by default. Change the weights below for this run only. Use 0 for free runners. Weights stay in this tab. Range 0–9999.999.', 'По умолчанию одна сэкономленная минута даёт одну единицу. Измените веса ниже для этого запуска. Укажите 0 для бесплатных раннеров. Веса остаются в этой вкладке. Диапазон от 0 до 9999,999.')}</div>
+    <div id="work-total" role="status" hidden></div>
+   </div>
+   <div class="work-options">
+    <label><input id="work-all" type="checkbox"> ${t('Show all jobs', 'Показать все задачи')}</label>
+    <span id="work-count"></span>
+   </div>
+   <ul id="work-list" tabindex="-1" aria-labelledby="work-title"></ul>
+   <div id="work-pages" hidden class="tools">
+    <button id="work-back" type="button">${t('Previous jobs', 'Назад')}</button>
+    <button id="work-more" type="button">${t('Next jobs', 'Дальше')}</button>
+   </div>
+   <p class="work-note">${t('Job durations round up to whole minutes separately, before and after the cut. Gaps are excluded. This model has no billing data. Standard GitHub-hosted runners are free in public repositories.', 'Длительность каждой задачи округляется вверх до целых минут отдельно до и после сокращения. Паузы исключены. Модель не получает данные о списаниях. В публичных репозиториях стандартные раннеры GitHub бесплатны.')} <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">${t('Rounding', 'Округление')} ↗</a> · <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">${t('Billing', 'Тарифы')} ↗</a></p>
+  </details>
   <details id="data"><summary>${t('See all timings', 'Все значения')}</summary>
    <div class="scroll" role="region" aria-label="${t('Detailed timings', 'Подробные замеры')}" tabindex="0">
    <table><caption>${t('Timings in seconds. Cuts are rounded down per job.', 'Время в секундах. Сокращения округлены вниз для каждой задачи.')}</caption>

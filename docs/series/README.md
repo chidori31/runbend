@@ -44,6 +44,23 @@ The last three columns are reductions in elapsed time, relative to each row's ob
 
 Optimizing one complete job and optimizing the same step across six machines require different engineering work. The numbers are estimates of latency, with no inference about effort, feasibility, cost or Vite's future runs. These are eleven observations from a short window and may include related changes. Treat this sample as a case study of a single workflow.
 
+## Why 105 seconds of work can save zero time
+
+Open the [critical jobs and runner minutes for #34840](https://chidori31.github.io/runbend/series/#work). Use the right arrow next to the run number to reach [#34842](https://chidori31.github.io/runbend/series/#work-34842-mac-50). Both projections halve the duration of the entire macOS job, rounding its cut down to whole seconds.
+
+| Vite run | macOS duration | macOS finish | Windows finish | CI finish | Summed runner minutes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [#34840](https://github.com/vitejs/vite/actions/runs/52250114404/attempts/1) | 210 → 105 s | 239 → 134 s | 263 s | 270 s | 23 → 21 |
+| [#34842](https://github.com/vitejs/vite/actions/runs/52304785528/attempts/1) | 239 → 120 s | 260 → 141 s | 263 s | 275 s | 24 → 22 |
+
+**Who holds up the merge?** In these two runs Windows reached the final check 24 and 3 seconds after macOS. A longer Windows job would delay CI by the same amount. Its **slack** is zero. In [#34831](https://chidori31.github.io/runbend/series/#work-34831-mac-50) macOS has zero slack before the change, then Windows takes over. Several jobs can have zero slack together. Speeding up just one side of a tie may achieve nothing. The timings alone cannot tell us whether cache misses caused a slow job.
+
+**How many minutes change?** For each job, round its duration up to whole minutes before and after the edit, then add each column. A zero-duration job contributes zero. Ignore start offsets and dependency waits. In #34840 only macOS changes. It goes from four minutes to two. The other eight jobs together contribute 19 minutes in both cases. Rounding the 105-second difference happens to give two minutes here, but cutting a 59-second job by 30 seconds would save zero whole minutes.
+
+**How should different machines count?** Choose **Weight saved minutes**. Each job saving whole minutes starts at one unit per minute. Try 2.5 on macOS to see 5 units saved, then 0 to see none. Weights belong to a single run in this tab. The Vite link includes only the built-in run number, preset and percentage. Weights stay out of links, CSV and PNG. Opening a new dataset clears them.
+
+This is a usage model. Runbend has no information about your bill, included usage, runner SKU or actual provider time. GitHub [rounds up per job](https://docs.github.com/en/billing/reference/actions-runner-pricing). [Standard hosted runners are free in public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions). No monetary savings are claimed for Vite. [CLI and JSON](../cli.md#explain-runner-minutes-and-slack)
+
 ## Reproduce
 
 From the repository root, install the locked dependencies as described in [Contributing](../../CONTRIBUTING.md). The first command checks the sample offline, including an independent formula at every integer percentage for the three published experiments. The remaining commands let you replay one original observation locally, then compare it to GitHub while the attempt is available.

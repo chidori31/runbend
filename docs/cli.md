@@ -8,7 +8,7 @@ node runbend.mjs --demo --percent 75 --html report.html
 node runbend.mjs --demo --target 4:00 --lock "Get changed files" --json
 ```
 
-You can also install the release tarball in a project. No npm registry package is required.
+You can also install a specific release tarball in a project. The example pins v0.3.0. Use v0.4.0 or later for `--explain` and `--mask-names`.
 
 ```sh
 npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.3.0/runbend-0.3.0.tgz
@@ -37,6 +37,23 @@ node runbend.mjs --series --demo --step "Test serve" --markdown
 
 The first command estimates a median saving of 52 seconds across 11 runs, with two unchanged finishes. The second estimates 31–46 seconds saved per run, with a median of 40. The larger median and the most consistent result come from different changes.
 
+### Explain runner minutes and slack
+
+```sh
+node runbend.mjs --series --demo --job "Build&Test: node-26, macos-latest" --explain
+node runbend.mjs --series --demo --step "Test serve" --explain --json
+```
+
+`--explain` includes **other job names** in the output. Review it before sharing. Text lists all jobs with zero slack before and after the change, including ties, then shows the duration, rounded minutes and slack for shortened jobs. Numbers in brackets identify jobs within one run. A later finish for a job with zero slack would delay CI.
+
+For [Vite #34840](https://chidori31.github.io/runbend/series/#work), the first command shows the same 4:30 finish with 105 seconds less work and 23 → 21 job minutes. [Work through both zero-gain runs](series/#why-105-seconds-of-work-can-save-zero-time).
+
+`--explain --json` returns `runbend/explain-v1`. Each row keeps the existing series measurements and adds `minutesBefore`, `minutesAfter` and `jobs`. Job entries use a one-based `number` in topological order, `name`, original duration `seconds`, `cut`, `finishBefore`, `finishAfter`, `slackBefore`, `slackAfter`, `minutesBefore` and `minutesAfter`. Finishes are offsets from the run start. All times except the two minute fields are in seconds. The minute fields round each job duration up separately, excluding waits.
+
+To apply your own weights, multiply each job's `minutesBefore - minutesAfter` by its units per minute and sum those products. Use your own runner data. Runbend does not infer a rate from the job name. The interactive [weight calculator](https://chidori31.github.io/runbend/series/#work) uses one unit by default. See [GitHub's billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+The flag requires `--series` and a single `--job` or `--step`. Omit it for Markdown, CSV or the original `runbend/series-v1` JSON.
+
 ### Try your own runs
 
 Save comparable completed attempts from the same workflow under different filenames. Check for changes to the job matrix, runner types and dependency model. The series command reads only local snapshots. It never follows the URLs inside them.
@@ -57,7 +74,7 @@ node runbend.mjs --series first.json next.json --step "Install" --percent 25 --c
 - Supply 2–40 `runbend/v1` snapshots, up to 16 MiB combined. A file can contain one snapshot or a JSON array. Use `-` once to read a UTF-8 document from stdin. Files and array entries keep their order. A repeated GitHub attempt with the same explicit attempt URL is rejected. Check for duplicates yourself when no attempt number is available.
 - Choose one `--job` by name, unique within every run, or one `--step` across all jobs. A missing target is an error. When a step occurs several times in one job, the cut is rounded down once on the combined time. The default cut is 50%.
 - Each run contributes one saving, including zero. For an even count the median averages the middle two values. **Jobs** counts matching jobs. **Work cut** sums the seconds removed across jobs. **Saved** measures how much earlier the entire run would finish.
-- `--json` without a target prints `runbend/targets-v1`. With a target it prints `runbend/series-v1` with the selected name, percentage, summary and per-run timings in seconds. `low`, `median` and `high` describe time saved. `improved` counts strictly earlier finishes.
+- `--json` without a target prints `runbend/targets-v1`. With a target and no `--explain` it prints `runbend/series-v1` with the selected name, percentage, summary and per-run timings in seconds. `low`, `median` and `high` describe time saved. `improved` counts strictly earlier finishes.
 - `--markdown` includes the selected name. `--csv` contains numeric measurements and one-based row positions. Only the built-in demo includes public run numbers. Even unnamed timings may be sensitive.
 
 For a chart, open the same files together in the [series viewer](https://chidori31.github.io/runbend/series/) or the [offline download](https://github.com/chidori31/runbend/releases/latest/download/runbend-series.zip). The viewer uses the same calculation and CSV format.

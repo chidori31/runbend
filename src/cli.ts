@@ -21,6 +21,7 @@ Multiple runs
                        Use one --job or --step with an exact shared name.
                        Omit both to list names. Accepts arrays or single files.
                        Example: runbend --series --demo --step "Test serve"
+  --explain            Include job names, slack and rounded minutes in a series (text or --json).
   --csv                Numeric rows for a series. Also supports --json or --markdown.
 
 Scenarios
@@ -98,6 +99,7 @@ function parse(args: string[]) {
       demo: { type: 'boolean' },
       series: { type: 'boolean' },
       csv: { type: 'boolean' },
+      explain: { type: 'boolean' },
       auth: { type: 'boolean' },
       workflow: { type: 'string' },
       job: { type: 'string', multiple: true },
@@ -119,7 +121,17 @@ function parse(args: string[]) {
 type Flags = ReturnType<typeof parse>['values'];
 
 async function multiRun({ values: v, positionals, tokens }: ReturnType<typeof parse>) {
-  const allowed = new Set(['series', 'demo', 'job', 'step', 'percent', 'json', 'markdown', 'csv']);
+  const allowed = new Set([
+    'series',
+    'demo',
+    'job',
+    'step',
+    'percent',
+    'json',
+    'markdown',
+    'csv',
+    'explain',
+  ]);
   const seen = new Set<string>();
   for (const token of tokens) {
     if (token.kind !== 'option') continue;
@@ -132,9 +144,12 @@ async function multiRun({ values: v, positionals, tokens }: ReturnType<typeof pa
   if ([v.json, v.markdown, v.csv].filter(Boolean).length > 1)
     throw new Error('Choose one of --json, --markdown and --csv.');
   if (v.job && v.step !== undefined) throw new Error('Use one --job or one --step with --series.');
-  if (!v.job && v.step === undefined && (v.percent !== undefined || v.csv || v.markdown))
+  if (v.explain && (v.csv || v.markdown))
+    throw new Error('Use --explain with terminal output or --json.');
+  if (!v.job && v.step === undefined && (v.percent !== undefined || v.csv || v.markdown || v.explain))
     throw new Error('Choose --job or --step first, or omit all but --json to list shared names.');
   return seriesOutput(positionals, local, {
+    explainJobs: v.explain,
     target: v.job
       ? { kind: 'job', name: v.job[0] }
       : v.step !== undefined
@@ -186,6 +201,7 @@ export async function cli(
   if (v.help || !args.length) return { code: 0, output: usage };
   if (v.series) return { code: 0, output: await multiRun({ values: v, positionals, tokens }) };
   if (v.csv) throw new Error('--csv requires --series.');
+  if (v.explain) throw new Error('--explain requires --series.');
   if (positionals.length !== (v.demo ? 0 : 1))
     throw new Error('Pass --demo or one URL or JSON file. See --help.');
   if (v.json && v.markdown) throw new Error('Choose one of --json and --markdown.');
