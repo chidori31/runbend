@@ -8,10 +8,10 @@ node runbend.mjs --demo --percent 75 --html report.html
 node runbend.mjs --demo --target 4:00 --lock "Get changed files" --json
 ```
 
-You can also install a specific release tarball in a project. The example pins v0.3.0. Use v0.4.0 or later for `--explain` and `--mask-names`.
+You can also install a specific release tarball in a project. The example pins [v0.4.0](https://github.com/chidori31/runbend/releases/tag/v0.4.0), which includes `--explain` and `--mask-names`.
 
 ```sh
-npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.3.0/runbend-0.3.0.tgz
+npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.4.0/runbend-0.4.0.tgz
 npx runbend --demo
 ```
 

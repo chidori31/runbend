@@ -6,7 +6,7 @@ Runbend writes an estimate to **the report workflow’s own job summary** after 
 
 ## Add a report after CI
 
-Put the report on your default branch. The example pins the [v0.3.0 release](https://github.com/chidori31/runbend/releases/tag/v0.3.0) by its full commit SHA.
+Put the report on your default branch. The example pins the [v0.4.0 release](https://github.com/chidori31/runbend/releases/tag/v0.4.0) by its full commit SHA.
 
 Save this as `.github/workflows/runbend.yml` and replace `CI` with the exact `name` of the workflow to analyze.
 
@@ -26,11 +26,13 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: chidori31/runbend@72e9bb8ea24936cc0770ebbdbb72ecf048419a44 # v0.3.0
+      - uses: chidori31/runbend@516a54dc3577586678ecb310414d581aa16475b5 # v0.4.0
         with:
           run-id: ${{ github.event.workflow_run.id }}
           attempt: ${{ github.event.workflow_run.run_attempt }}
           target: 4m30s
+          # Optional. Omit the run link, job names and original notes from this summary.
+          # mask-names: 'true'
           percent: '50'
 ```
 
@@ -69,6 +71,8 @@ On [this CI attempt](https://github.com/chidori31/runbend/actions/runs/526039422
 The 39s browser job loses 19 whole seconds in the first plan. It finishes at 32s, but Ubuntu runs until 35s. Add the same 8s gap and 9s publish job to get **52s**.
 
 In the [v0.3.0 Action run](https://github.com/chidori31/runbend/actions/runs/52608347512), the planner brought the browser finish to 35s, level with Ubuntu. Cutting publish to 7s gives **35 + 8 + 7 = 50s**. The report returned `observed=68`, `projected=50` and `saved=18`. These are estimates with the recorded delays held fixed.
+
+The [v0.4.0 report workflow](https://github.com/chidori31/runbend/actions/runs/52848946443) repeated this calculation with `mask-names: 'true'`. The **Check published numeric outputs** step recorded the same three values. To reproduce them locally, save the snapshot below and run `node runbend.mjs action-report.json --target 50s --mask-names --markdown`.
 
 [Compare both plans in the viewer](https://chidori31.github.io/runbend/#run=chidori31/runbend/52603942257/1&target=50&cap=50&a_job=162776730011&a_cut=50) while GitHub retains the attempt. To replay it offline, save [action-report.json](https://raw.githubusercontent.com/chidori31/runbend/main/examples/action-report.json) and the [v0.3.0 CLI](https://github.com/chidori31/runbend/releases/download/v0.3.0/runbend.mjs) in one directory. Run this with Node.js 22.18+.
 
