@@ -9,6 +9,7 @@ import { seriesCard } from './card.ts';
 import { seriesCSV } from './csv.ts';
 
 import { el, get, t } from './dom.ts';
+import { compareOptions } from './options.ts';
 import { resetWork, workDetails } from './work.ts';
 
 const work = get<HTMLDetailsElement>('work');
@@ -29,6 +30,8 @@ if (location.protocol === 'file:') {
   }
 }
 const files = get<HTMLInputElement>('files');
+// Link only to the clean static build, never serialize a tab containing imported data.
+get('offline').hidden = location.protocol === 'file:';
 const restore = get<HTMLButtonElement>('restore');
 const bars = get('bars');
 const rows = get('rows');
@@ -248,6 +251,11 @@ function download(blob: Blob, name: string) {
 }
 
 const messages: Record<SeriesInputError['code'], string> = {
+  read: t(
+    'The browser could not read a file. Save a local copy and select it again.',
+    'Браузер не смог прочитать файл. Сохраните локальную копию и выберите её заново.',
+    '浏览器无法读取文件。请保存一份本地副本后重新选择。',
+  ),
   masked: t(
     'Masked names apply to one run only. Choose the original snapshots.',
     'Имена в копии заменены отдельно для каждого запуска. Выберите исходные снимки.',
@@ -348,6 +356,14 @@ restore.addEventListener('click', () => {
 });
 cut.addEventListener('input', draw);
 target.addEventListener('change', draw);
+get('compare-options').addEventListener('click', () => {
+  compareOptions(graphs, current(), selected(), seconds, (option) => {
+    target.value = String(targets.findIndex((tgt) => equal(tgt, option)));
+    draw();
+    target.focus({ preventScroll: true });
+    get('panel').scrollIntoView({ block: 'start' });
+  });
+});
 get('csv').addEventListener('click', exportCSV);
 get('png').addEventListener('click', async () => {
   const name = `runbend-${selected().kind}-${current()}.png`;

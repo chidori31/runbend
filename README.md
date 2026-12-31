@@ -36,7 +36,7 @@ We tried the macOS change on the [next 11 comparable Vite runs](https://chidori3
 
 [**Rank changes from one public run link →**](https://chidori31.github.io/runbend/rank/) Paste a first-attempt success. Compare up to five runs with matching jobs and dependencies. Sort by how often a change helps or by the median time saved. [Try it on Runbend’s own CI](docs/ranking.md) and check the estimates offline.
 
-[**Compare local snapshots →**](https://chidori31.github.io/runbend/series/#start) In the viewer, choose **Export → Timing snapshot** for each run. Open 2–40 snapshots together, choose a job or step and export a chart or CSV. Your files stay in the tab. The import guide includes two Vite runs in one JSON file. [Sample and method](docs/series/)
+[**Compare local snapshots →**](https://chidori31.github.io/runbend/series/#start) Save each run with **Export → Timing snapshot**. Open 2–40 snapshots together and choose **Compare changes**. Pick a row to see which runs would finish earlier. The [import guide](docs/series/) includes an example and a download for offline use. Your files stay in the tab.
 
 Reproduce the 11-run estimate offline with [one CLI file](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs) and Node.js 22.18+.
 

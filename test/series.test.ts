@@ -101,6 +101,14 @@ test('invalid, oversized or duplicate inputs cannot silently change the sample',
   await assert.rejects(snapshots([file(Array(41).fill(a))]), /count/);
   await assert.rejects(snapshots(Array(41).fill(file(a))), /count/);
   await assert.rejects(snapshots([{ size: 20e6, text: async () => '' }]), /size/);
+  const missing = {
+    size: 1,
+    text: async () => {
+      throw new Error('inaccessible local path');
+    },
+  };
+  await assert.rejects(snapshots([file(a), missing]), { message: 'read' });
+  await assert.rejects(snapshots([{ size: 1, text: async () => '[' }]), /Invalid JSON/);
   await assert.rejects(snapshots([file(a, { jobs: [] })]), /format/);
   for (const job of b.jobs) job.name += '!';
   await assert.rejects(snapshots([file(a, b)]), /common/);

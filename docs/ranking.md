@@ -34,6 +34,8 @@ node runbend.mjs --series runbend-runs.json --job "Tests on macos-latest with No
 
 **Selected change ↓ CSV** contains numeric results in the same order, including public run numbers. The local CLI numbers rows by their position. Use the JSON file to preserve the sample if a run is later deleted or rerun.
 
+To re-rank the sample offline, [download the current series viewer](series/#rank-changes-offline). Import `runbend-runs.json` and choose **Compare changes** at 50%. In the five builds above, **Most runs improved** puts `Publish viewer` first. Under **Jobs only**, switching to **Largest median saved** puts macOS first. Either median includes all five builds.
+
 **Chart ↓ PNG** shows the projected saving for each run. Except for the built-in Vite example, it omits repository, job and step names. Timings and the type of change remain visible. Review the image before sharing.
 
 ## Selection rules

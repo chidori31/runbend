@@ -139,6 +139,7 @@ ${alternates}
      <h3>${t('Try two Vite runs', 'Попробуйте на двух запусках Vite', '先用两次 Vite 运行试试')}</h3>
      <p>${t('Save the example and open that one JSON file here. It contains runs #34831 and #34832.', 'Сохраните пример и откройте здесь один файл JSON. Внутри два запуска, № 34831 и № 34832.', '下载示例，再在这里打开这个 JSON 文件。文件包含第 34831 和 34832 次运行的快照。')}</p>
      <button id="pair" type="button">${t('Save example JSON', 'Скачать пример JSON', '下载示例 JSON')} ↓</button>
+     <p><a id="offline" hidden href="./" download="runbend-series-${key}.html">${t('Download this viewer for offline use', 'Скачать просмотрщик для работы без сети', '下载此页面以离线使用')} ↓</a></p>
      <p>${t('Select the', 'Выберите шаг', '选择')} <strong>Test serve</strong> ${t('step at 50%. Expect savings of 39s and 40s, with a median of 39.5s.', 'и оставьте 50 %. Прогноз выигрыша составит 39 и 40 с, медиана — 39,5 с.', '步骤，把耗时缩短 50%。预计分别能省 39 秒和 40 秒，中位数为 39.5 秒。')}</p>
     </div>
     <div class="own">
@@ -157,12 +158,41 @@ ${alternates}
    </div>
   </details>
   <p role="alert" id="feedback"></p>
+  <dialog id="alternatives" aria-labelledby="options-title" aria-describedby="options-info">
+   <div class="top tools">
+    <h3 id="options-title">${t('Compare changes', 'Сравнить варианты', '比较优化方案')} · <span id="options-cut"></span></h3>
+    <button type="button" id="options-close">${t('Close', 'Закрыть', '关闭')}</button>
+   </div>
+   <p id="options-info">${t('Pick a change to see each run. Each row is a separate estimate. Zeros count toward the median.', 'Выберите вариант, чтобы увидеть каждый запуск. Строки рассчитаны независимо. Нули входят в медиану.', '选择一个方案，查看每次运行的结果。每一行都是独立的估算。计算中位数时保留零值。')}</p>
+   <p id="options-wide" hidden>${t('Too much data to compare every change at once. Choose one job or step in the chart, or open fewer snapshots.', 'Слишком много данных для общего расчёта. Выберите одну задачу или шаг на графике либо откройте меньше снимков.', '数据量过大，无法一次比较所有方案。请在图表中单独选择任务或步骤，或减少快照数量。')}</p>
+   <div id="options-content">
+    <p id="options-warning" hidden>${t('The jobs or dependencies differ, or the model is incomplete. Check that the runs are comparable. Only shared names appear here.', 'Набор задач или зависимостей различается либо модель неполная. Проверьте сопоставимость запусков. В списке только общие имена.', '各次运行的任务或依赖关系不同，或模型不完整。请检查这些运行是否可比。这里只显示共有的名称。')}</p>
+    <div class="options-controls">
+     <label>${t('Compare', 'Сравнить', '比较对象')}
+      <select id="options-kind"><option value="all">${t('Jobs and steps', 'Задачи и шаги', '任务和步骤')}</option><option value="job">${t('Jobs only', 'Только задачи', '仅任务')}</option><option value="step">${t('Steps only', 'Только шаги', '仅步骤')}</option></select>
+     </label>
+     <label>${t('Sort by', 'Сортировка', '排序方式')}
+      <select id="options-order"><option value="wins">${t('Most runs improved', 'Частота выигрыша', '提前结束次数最多')}</option><option value="median">${t('Largest median saved', 'Медиана выигрыша', '节省时间中位数最大')}</option></select>
+     </label>
+    </div>
+    <p id="options-zero" hidden>${t('None of these changes would shorten the workflow at this percentage.', 'При таком проценте ни один из этих вариантов не ускорит весь процесс.', '按此比例缩短耗时，这些方案都无法使工作流提前结束。')}</p>
+    <ol id="options"></ol>
+    <div class="tools" id="options-pages">
+     <button id="options-back" type="button">${t('Previous', 'Назад', '上一页')}</button>
+     <span id="options-count" role="status"></span>
+     <button id="options-next" type="button">${t('Next', 'Далее', '下一页')}</button>
+    </div>
+   </div>
+  </dialog>
   <div id="panel">
    <div class="controls">
     <label for="target">${t('Job or step', 'Задача или шаг', '任务或步骤')}<select id="target"></select></label>
     <div class="slider"><label for="cut">${t('Reduce duration by', 'Сократить время на', '耗时缩短')}<span id="amount">50%</span></label><input id="cut" type="range" min="0" max="100" step="1" value="50"></div>
    </div>
-   <div id="presets"><button data-case="mac">macOS</button><button data-case="windows">Windows</button><button data-case="step">Test serve</button></div>
+   <div class="quick-picks">
+    <div id="presets"><button data-case="mac">macOS</button><button data-case="windows">Windows</button><button data-case="step">Test serve</button></div>
+    <button type="button" id="compare-options" aria-haspopup="dialog">${t('Compare changes', 'Сравнить варианты', '比较优化方案')} <span aria-hidden="true">↕</span></button>
+   </div>
    <div class="metrics" aria-live="polite" aria-atomic="true">
      <div><span>${t('Median saved', 'Медиана', '节省中位数')}</span><strong id="median"></strong></div>
      <div><span>${t('Runs improved', 'С выигрышем', '提前结束次数')}</span><strong id="hits"></strong></div>

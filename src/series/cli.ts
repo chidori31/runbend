@@ -8,6 +8,7 @@ import { assumption, md, models } from '../report.ts';
 import { seriesCSV } from './csv.ts';
 
 const messages: Record<SeriesInputError['code'], string> = {
+  read: 'Unable to read a snapshot. Check that the input is still accessible.',
   masked: 'Masked names apply to one run only. Choose the original snapshots.',
   count: `Use 2–${maxRuns} snapshots in total.`,
   size: 'The series exceeds 16 MiB in total.',

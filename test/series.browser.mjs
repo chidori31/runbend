@@ -81,6 +81,22 @@ export async function verifySeries(page, audit) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await audit();
     }
+    const compare = page.locator('#compare-options');
+    const dialog = page.locator('#alternatives');
+    const first = page.locator('#options button').first();
+    await compare.press('Enter');
+    assert.equal(await first.locator('bdi').textContent(), 'Test serve');
+    assert.equal(await text('options-count'), '1–5 / 31');
+    assert.equal(await page.locator('#options-warning').isVisible(), false);
+    await page.locator('#options-order').selectOption('median');
+    assert.match(await first.locator('bdi').textContent(), /macos-latest/);
+    await page.locator('#options-kind').selectOption('job');
+    await page.locator('#options-next').press('Enter');
+    assert.equal(await text('options-count'), '6–9 / 9');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'compare-options');
+    assert.equal(await text('hits'), '9 / 11');
     await page.locator('#presets [data-case=windows]').click();
     assert.equal(await text('hits'), '2 / 11');
     await page.locator('#bars button').nth(5).focus();
@@ -149,6 +165,12 @@ export async function verifySeries(page, audit) {
     await page.waitForFunction(() => document.querySelectorAll('#bars button').length === 40);
     await page.setViewportSize({ width: 320, height: 780 });
     await audit();
+    await compare.click();
+    assert.equal(await page.locator('#options-warning').isVisible(), true);
+    assert.equal(await page.locator('#options-kind option[value=step]').isDisabled(), true);
+    assert.match(await first.textContent(), /40 \/ 40/);
+    await audit();
+    await page.locator('#options-close').click();
     await page.locator('#restore').click();
     await page.locator('#story').waitFor();
     assert.equal(await page.locator('#bars button').count(), 11);
@@ -187,6 +209,20 @@ export async function verifySeries(page, audit) {
     await page.locator('#target').selectOption({ label: 'Test serve' });
     assert.equal(await text('median'), path === 'ru/' ? '39,5 с' : path === 'zh/' ? '39.5 秒' : '39.5s');
     assert.equal(await csv(), bundledCSV(['-', '--step', 'Test serve'], pair.buffer));
+    await files.setInputFiles(fileJSON(sample));
+    await page.waitForFunction(() => document.querySelectorAll('#bars button').length === 11);
+    await compare.click();
+    await page.locator('#options-kind').selectOption('step');
+    await first.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'target');
+    assert.equal(await page.locator('#target option:checked').textContent(), 'Test serve');
+    assert.equal(await text('hits'), '11 / 11');
+    assert.equal(await csv(), bundledCSV(['-', '--step', 'Test serve'], JSON.stringify(sample)));
+    await page.locator('#cut').press('Home');
+    await compare.click();
+    assert.equal(await page.locator('#options-zero').isVisible(), true);
+    await page.locator('#options-close').click();
+    await page.locator('#options li').first().waitFor({ state: 'detached' });
   }
   process.stdout.write(
     'Series passed all three languages, offline uploads, chart, estimates, CSV and axe checks.\n',

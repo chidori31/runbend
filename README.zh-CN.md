@@ -38,7 +38,7 @@ Runbend 用一次已完成的 GitHub Actions 运行记录来模拟优化效果�
 1. 打开 [Runbend](https://chidori31.github.io/runbend/)，点 **Load run**，粘贴一次已完成的公开运行的 GitHub Actions 链接。也可以点 **Local file** 载入本地快照。
 2. 点选一个任务或步骤，调整耗时缩减比例。点 **Pin result** 保留方案 A，再试方案 B。两个方案都使用原始耗时。
 3. 如果有明确的时间目标，点 **Target time** 并锁定无法优化的任务。[在这个 4 分钟的示例里](https://chidori31.github.io/runbend/#demo=vite&target=240&cap=50&a_step=Test+serve&a_cut=50)，方案 B 从两个任务合计减去 136 秒，比方案 A 少减 36 秒，工作流却能早 85 秒结束。
-4. 点 **Copy report** 复制 Markdown 表格。**Export** 可以导出 PNG 和交互式 HTML，选择 **Timing snapshot** 可以保存原始 JSON 快照。收集 2 到 40 份快照后，到[多次运行对比页](https://chidori31.github.io/runbend/series/zh/#start)一起打开。也可以点 **下载示例 JSON**，用一个文件里的两次 Vite 运行试一下。
+4. 点 **Copy report** 复制 Markdown 表格。**Export** 可以导出 PNG 和交互式 HTML，选择 **Timing snapshot** 可以保存原始 JSON 快照。收集 2 到 40 份快照后，到[多次运行对比页](https://chidori31.github.io/runbend/series/zh/#start)一起打开。点 **比较优化方案**，再选一行查看每次运行预计节省的时间。文件只在当前标签页中处理。在 **如何获取快照？** 中可以下载示例 JSON 和离线版页面。
 
 界面使用英文。演示无需登录。加载公开链接时，浏览器会直接请求 GitHub API。本地快照只在浏览器中处理。分享链接会包含公开运行的地址、所选步骤名和实验参数。请勿公开私有仓库的快照或报告。
 

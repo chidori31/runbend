@@ -97,3 +97,15 @@ These two runs would save 39 and 40 seconds respectively. The two-run median is 
 Choose **Open snapshots** in the [notebook](https://chidori31.github.io/runbend/series/). Select 2–40 snapshots together, up to 16 MiB in total. Individual `runbend/v1` files and arrays of snapshots work. Input order is preserved. Use runs from the same workflow and compare the dependency models. A job name must occur exactly once in every run. Step names must appear in all runs and may match several jobs. No missing run is silently counted as zero.
 
 The notebook processes files in memory. It never fetches a source URL from an imported snapshot. Reloading the page clears the imported data. The CSV contains numbers only, with one-based row positions for matching your files. For the demo, the run number is included too. Your snapshots can contain sensitive job names. Keep them private.
+
+### Rank changes offline
+
+Open the [import guide](https://chidori31.github.io/runbend/series/#start) while connected. Choose **Download this viewer for offline use**. For a practice file, click **Save example JSON**. The HTML contains the public Vite example only. Open the downloaded page in your browser, then load your snapshots. The single HTML file uses the language you downloaded. Links to other languages and documentation need a connection.
+
+1. Pick a percentage. Choose **Compare changes** to evaluate every shared name with the same cut. For a large matrix the page may ask you to use fewer snapshots or inspect one change at a time.
+2. Compare jobs and steps together or separately. **Most runs improved** sorts by the number of earlier finishes. **Largest median saved** sorts by the median across all runs, including zeros. Ties use the other measure, then the minimum saving. Each row is an independent estimate.
+3. Pick one row. The main chart updates and keeps the selected run. Check the critical jobs and runner minutes, then export a CSV or chart.
+
+The local viewer keeps every run you chose. It warns if job names or dependency edges differ across runs, if names are ambiguous or if any model lacks fully matched `needs`. A shared label can cover different work. Check the inputs before drawing conclusions. See [how the public search selects runs](../ranking.md#selection-rules).
+
+The page download includes changes made since the v0.4.0 release. The archive attached to v0.4.0 compares one target at a time.
