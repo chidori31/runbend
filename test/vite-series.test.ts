@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Job, Run } from '../src/core/model.ts';
 import { series, sharedTargets } from '../src/core/series.ts';
+import { topology } from '../src/core/shortlist.ts';
 import { read } from '../src/input/read.ts';
 import sample from '../src/input/sample.json' with { type: 'json' };
 
@@ -66,15 +67,68 @@ test('published claims hold for the original reference and the eleven follow-ups
   });
 });
 
+const next: Run[] = data('vite-later');
+const later = next.map((run) => read(run));
+
+test('the next window includes every comparable first-attempt success, in order', () => {
+  const rows: [number, number, number, string, boolean][] = data('window-later');
+  assert.deepEqual(
+    rows.map((r) => r[0]),
+    Array.from({ length: 23 }, (_, i) => 34857 + i),
+  );
+  assert.equal(rows.filter((r) => r[3] === 'failure').length, 9);
+  assert.equal(rows.filter((r) => r[2] > 1).length, 1);
+  const eligible = rows.filter((r) => r[2] === 1 && r[3] === 'success');
+  assert.deepEqual(
+    rows.filter((r) => r[4]),
+    eligible,
+  );
+  assert.equal(eligible.length, 13);
+  assert.deepEqual(
+    next.map((r) => r.source),
+    eligible.map(([, id]) => `https://github.com/vitejs/vite/actions/runs/${id}/attempts/1`),
+  );
+  assert.equal(new Set([...runs, ...next].map((r) => r.source)).size, 24);
+  for (const graph of later) {
+    assert.equal(topology(graph), topology(read(sample)));
+    assert.deepEqual(graph.run.notes, []);
+  }
+});
+
+test('the same three 50% cuts on the later window preserve zeroes and the Linux handoff', () => {
+  const results = series(later, mac, 50);
+  assert.deepEqual(
+    results.rows.map((r) => r.saved),
+    [0, 0, 58, 140, 164, 68, 41, 115, 0, 47, 8, 5, 72],
+  );
+  assert.deepEqual([results.median, results.improved], [47, 10]);
+  const windows = series(later, win, 50);
+  assert.deepEqual([windows.median, windows.improved, windows.high], [0, 3, 50]);
+  const shared = series(later, step, 50);
+  assert.deepEqual([shared.low, shared.median, shared.high, shared.improved], [33, 39, 48, 13]);
+  assert.ok(shared.rows.every((r) => r.affectedJobs === 6));
+  const linux = next[2].jobs.find((j) => j.name === 'Build&Test: node-20, ubuntu-latest');
+  assert.ok(linux);
+  assert.equal(linux.start + linux.duration, 199);
+  assert.deepEqual(results.rows[2], {
+    baseline: 267,
+    elapsed: 209,
+    workSaved: 114,
+    saved: 58,
+    affectedJobs: 1,
+  });
+});
+
 // Independently recompute the Vite finish from the six branches and the final gate.
 test('all displayed percentages agree with the Vite matrix join, including ties and zeroes', () => {
   const targets = [mac, win, step];
-  const available = sharedTargets(graphs);
+  const both = [...graphs, ...later];
+  const available = sharedTargets(both);
   for (const target of targets) {
     assert.ok(available.some((t) => t.name === target.name && t.kind === target.kind));
     for (let percent = 0; percent <= 100; percent++) {
-      const { rows } = series(graphs, target, percent);
-      for (const [index, run] of runs.entries()) {
+      const { rows } = series(both, target, percent);
+      for (const [index, run] of [...runs, ...next].entries()) {
         const jobs = run.jobs;
         const matrix = jobs.filter((j) => j.name.startsWith('Build&Test:'));
         assert.equal(matrix.length, 6);

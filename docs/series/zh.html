@@ -1,5 +1,5 @@
 <section class="story" id="story">
-  <h2>先分析哪个任务？</h2>
+  <h2>前 11 次运行说明了什么？</h2>
   <div class="answers">
     <article>
       <span class="index">01 / macOS</span>
@@ -28,5 +28,12 @@
     <p>从第 34830 次运行之后到 2026 年 12 月 29 日 00:00（UTC），Vite CI 共创建了 26 次由拉取请求触发的运行。其中 13 次失败，1 次取消，还有 1 次成功但跳过了 6 个测试任务。剩下的 11 次有相同的 9 个任务和依赖关系。作为参照的第 34830 次运行不计入中位数。</p>
     <p>这组样本的时间跨度较短，可能包含相关的代码改动。模拟时保留原始启动延迟和前置任务结束后的等待时间。模型没有考虑运行器资源竞争、工程成本和实际账单。本分析与 Vite 项目无隶属关系。</p>
     <div class="links"><a href="https://github.com/chidori31/runbend/tree/main/docs/series">方法与公式（英文）</a><a href="https://github.com/chidori31/runbend/blob/main/docs/series/window.json">全部 26 次运行</a><a href="../vite.json" download>11 份快照 · JSON ↓</a></div>
+  </details>
+  <details open>
+    <summary>随后 13 次运行的结果如何？</summary>
+    <p>依次将同样三个优化对象的耗时减半。macOS 任务的预估节省时间中位数最高，为 47 秒，但有 3 次对总耗时没有影响。把六个任务中的 <code>Test serve</code> 步骤耗时减半，每次都能省 33 至 48 秒，中位数为 39 秒。</p>
+    <p>看看<a href="#work-34863-mac-50">第 34863 次运行</a>。macOS 用时减半后，最后完成的是使用 Node 20 的 Ubuntu 任务，完成时间为第 199 秒。Windows 早了 4 秒。再加上等待和最终检查的 10 秒，流程预计用时 3 分 29 秒。</p>
+    <p>从第 34857 到第 34879 次运行共有 23 次拉取请求触发的 CI，其中 9 次失败，1 次重跑才成功。其余 13 次的九个任务和依赖关系均相同。以上是根据后续记录做的估算。我们没有改动 Vite 代码。</p>
+    <div class="links"><a href="https://github.com/chidori31/runbend/blob/main/docs/series/later.md">筛选与结果（英文）</a><a href="../vite-later.json" download>13 份快照 · JSON ↓</a></div>
   </details>
 </section>

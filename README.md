@@ -32,6 +32,8 @@ These are simulations using [recorded timings](src/input/sample.json). [Try all 
 
 We tried the macOS change on the [next 11 comparable Vite runs](https://chidori31.github.io/runbend/series/). The median projected saving was **52 seconds**. Twice it was zero. Halving the exact [Test serve step](https://chidori31.github.io/runbend/series/#step) across all six jobs saved an estimated 31–46 seconds on every run.
 
+[**Try 13 later runs →**](https://chidori31.github.io/runbend/series/#chart-34863-step-50) The shared step helped in all 13 projections. Halving macOS beat it head to head seven times. On [#34863](https://chidori31.github.io/runbend/series/#work-34863-mac-50), Ubuntu on Node 20 sets the new finish. [Results and inputs](docs/series/later.md)
+
 [**Why 105 seconds can save zero time →**](https://chidori31.github.io/runbend/series/#work) On #34840, Windows still holds the finish at 4:30. The sum of job durations rounded up separately falls from 23 to 21 minutes. Inspect the critical jobs and try your own weights. [Method](docs/series/#why-105-seconds-of-work-can-save-zero-time)
 
 [**Rank changes from one public run link →**](https://chidori31.github.io/runbend/rank/) Paste a first-attempt success. Compare up to five runs with matching jobs and dependencies. Sort by how often a change helps or by the median time saved. [Try it on Runbend’s own CI](docs/ranking.md) and check the estimates offline.

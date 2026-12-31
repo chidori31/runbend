@@ -17,6 +17,11 @@ export async function verifySeries(page, audit) {
   const bundledCSV = (args, input = '') =>
     execFileSync(process.execPath, [bin, '--series', ...args, '--csv'], { encoding: 'utf8', input });
   const publicCSV = bundledCSV(['--demo', '--step', 'Test serve']);
+  const laterCSV = bundledCSV([
+    fileURLToPath(new URL('../docs/series/vite-later.json', import.meta.url)),
+    '--step',
+    'Test serve',
+  ]);
   const files = page.locator('#files');
   const practiceFile = async () => {
     const ready = page.waitForEvent('download');
@@ -110,6 +115,36 @@ export async function verifySeries(page, audit) {
     const exported = await csv();
     assert.match(exported, /6,34840,50,270,6,163,239,31/);
     assert.equal(exported, publicCSV);
+    await page.locator('#later').press('Enter');
+    assert.equal(await text('attempt'), '#34863');
+    assert.equal(await text('hits'), '13 / 13');
+    assert.match(await text('median'), /^39/);
+    assert.match(await text('early'), /40/);
+    assert.equal(await page.locator('#target option:checked').textContent(), 'Test serve');
+    const laterExport = await csv();
+    assert.match(laterExport, /3,34863,50,267,6,150,232,35/);
+    assert.equal(laterExport.replace(/^(\d+,)\d+,/gm, '$1,'), laterCSV);
+    await page.locator('#presets [data-case=mac]').click();
+    assert.equal(await text('hits'), '10 / 13');
+    assert.match(await text('median'), /^47/);
+    await page.locator('#work summary').click();
+    await page.locator('#work-list li').first().waitFor();
+    assert.equal(await text('work-time'), '4:27 → 3:29');
+    assert.match(await text('work-list'), /node-20, ubuntu-latest/);
+    assert.deepEqual(await languages.evaluateAll((links) => links.map((a) => a.hash)), [
+      '#work-34863-mac-50',
+      '#work-34863-mac-50',
+    ]);
+    await audit();
+    await page.locator('#work summary').click();
+    await page.locator('#target').selectOption({ label: 'Set node version to 20' });
+    assert.equal(await page.locator('#early').isDisabled(), true);
+    await page.locator('#presets [data-case=step]').click();
+    await page.locator('#cut').press('ArrowRight');
+    await page.locator('#early').press('Enter');
+    assert.equal(await text('hits'), '11 / 11');
+    assert.equal(await text('amount'), '51%');
+    assert.equal(await page.locator('#target option:checked').textContent(), 'Test serve');
     await page.locator('#cut').press('Home');
     assert.equal(await text('hits'), '0 / 11');
     await page.locator('#cut').press('End');
@@ -118,6 +153,7 @@ export async function verifySeries(page, audit) {
     const items = sample.slice(0, 2).map((s, i) => fileJSON({ ...s, title: label }, `local-${i}.json`));
     await files.setInputFiles(items);
     await page.locator('#restore').waitFor();
+    assert.equal(await page.locator('#periods').isVisible(), false);
     await page.locator('#work summary').click();
     await page.locator('#work-list li').first().waitFor();
     assert.ok((await text('work-title')).includes(label));
@@ -223,6 +259,17 @@ export async function verifySeries(page, audit) {
     assert.equal(await page.locator('#options-zero').isVisible(), true);
     await page.locator('#options-close').click();
     await page.locator('#options li').first().waitFor({ state: 'detached' });
+    await page.goto(`${url.href}#work-34863-mac-50`);
+    // Navigating to a fragment in the same tab cannot discard a local import.
+    assert.equal(await page.locator('#periods').isVisible(), false);
+    await page.locator('#restore').click();
+    await page.locator('#work-list li').first().waitFor();
+    assert.equal(await text('work-title'), '#34863');
+    await page.locator('#cut').press('Home');
+    assert.equal(await text('work-time'), '4:27 → 4:27');
+    await page.locator('#story a[href="#work-34863-mac-50"]').click();
+    assert.equal(await text('work-time'), '4:27 → 3:29');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'work-prev');
   }
   process.stdout.write(
     'Series passed all three languages, offline uploads, chart, estimates, CSV and axe checks.\n',

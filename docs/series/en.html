@@ -1,5 +1,5 @@
 <section class="story" id="story">
-  <h2>Which job would you investigate?</h2>
+  <h2>What did the first 11 runs show?</h2>
   <div class="answers">
     <article>
       <span class="index">01 / macOS</span>
@@ -28,5 +28,12 @@
     <p>We checked all 26 pull request runs of Vite CI created after #34830 through 00:00 UTC on 29 December 2026. Thirteen failed and one was cancelled. One successful run skipped the six test jobs. The other eleven used the same nine jobs and dependencies. The reference stays outside the median.</p>
     <p>This short sample may include related changes. Each replay keeps initial delays and gaps after dependencies fixed. The model omits runner contention, engineering cost and billing. The Vite project has no affiliation with this study.</p>
     <div class="links"><a href="https://github.com/chidori31/runbend/tree/main/docs/series">Method and formulas</a><a href="https://github.com/chidori31/runbend/blob/main/docs/series/window.json">All 26 runs</a><a href="vite.json" download>11 snapshots · JSON ↓</a></div>
+  </details>
+  <details open>
+    <summary>Did the same choice hold up on the next 13 runs?</summary>
+    <p>We kept the same three changes and halved each one independently. In the next 13 comparable runs, the macOS job had the highest median saving at 47 seconds. It made no difference three times. The exact <code>Test serve</code> step across six jobs would save 33–48 seconds every time, with a median of 39.</p>
+    <p>Look at <a href="#work-34863-mac-50">#34863</a>. After the macOS cut, the Ubuntu job on Node 20 finishes at 199 seconds. Windows finishes four seconds earlier. The final gate adds ten seconds, so CI would finish at 3:29.</p>
+    <p>Of the 23 pull request runs from #34857 to #34879, nine failed and one required a rerun. The other 13 had the same nine jobs and dependencies. These estimates use later recorded timings. No code change was deployed to Vite.</p>
+    <div class="links"><a href="https://github.com/chidori31/runbend/blob/main/docs/series/later.md">Selection and results</a><a href="vite-later.json" download>13 snapshots · JSON ↓</a></div>
   </details>
 </section>

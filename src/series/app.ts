@@ -15,9 +15,21 @@ import { resetWork, workDetails } from './work.ts';
 const work = get<HTMLDetailsElement>('work');
 const publicLink = get<HTMLAnchorElement>('work-link');
 const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
-const fixtures = JSON.parse(get('fixtures').textContent ?? '') as { runs: unknown[]; numbers: number[] };
-const vite = fixtures.runs.map((run) => read(run));
-const viteTargets = sharedTargets(vite);
+type Fixtures = { runs: unknown[]; numbers: number[] };
+const fixtures = JSON.parse(get('fixtures').textContent ?? '') as Fixtures & { later: Fixtures };
+function period(data: Fixtures, id: string, title: string) {
+  const graphs = data.runs.map((run) => read(run));
+  const button = get<HTMLButtonElement>(id);
+  return { graphs, targets: sharedTargets(graphs), numbers: data.numbers, button, title };
+}
+const first = period(fixtures, 'early', t('Vite · 11 runs', 'Vite · 11 запусков', 'Vite · 11 次运行'));
+const later = period(
+  fixtures.later,
+  'later',
+  t('Vite · 13 runs', 'Vite · 13 запусков', 'Vite · 13 次运行'),
+);
+const periods = [first, later];
+let active = first;
 const cut = get<HTMLInputElement>('cut');
 const target = get<HTMLSelectElement>('target');
 const open = get<HTMLButtonElement>('open');
@@ -46,14 +58,14 @@ const scenarios: Record<string, Target> = {
   windows: { kind: 'job', name: 'Build&Test: node-26, windows-latest' },
   step: { kind: 'step', name: 'Test serve' },
 };
-let graphs = vite;
-let targets = viteTargets;
+let graphs = first.graphs;
+let targets = first.targets;
 let details: Summary;
 let index = 5;
-const local = () => graphs !== vite;
+const local = () => graphs !== active.graphs;
 const selected = () => targets[Number(target.value)];
 const current = () => cut.valueAsNumber;
-const number = (i: number) => (local() ? i + 1 : fixtures.numbers[i]);
+const number = (i: number) => (local() ? i + 1 : active.numbers[i]);
 const names = (i: number) => (local() ? `${i + 1} · ${graphs[i].run.title}` : `#${number(i)}`);
 const kindName = (kind: Target['kind']) =>
   kind === 'job' ? t('Job', 'Задача', '任务') : t('Step', 'Шаг', '步骤');
@@ -112,9 +124,35 @@ function drawWork() {
   workDetails(graphs[index], names(index), selected(), current(), details.rows[index]);
 }
 
+// The two menus can be ordered differently. Compare the same kind and name,
+// never the position of an option or a missing measurement treated as zero.
+function showPeriods(choice: Target) {
+  for (const p of periods) {
+    const same = p === active;
+    const available = p.targets.some((candidate) => equal(candidate, choice));
+    p.button.setAttribute('aria-pressed', String(same));
+    p.button.disabled = !available;
+    const label = p.button.querySelector('small');
+    if (!label) continue;
+    if (!available) {
+      label.textContent = t('Missing from some runs', 'Есть не во всех запусках', '部分运行中没有此项');
+      continue;
+    }
+    const result = same ? details : series(p.graphs, choice, current());
+    const hits = `${result.improved}/${p.graphs.length}`;
+    const median = seconds(result.median);
+    label.textContent = t(
+      `Median ${median} · ${hits} faster`,
+      `Медиана ${median} · быстрее в ${hits}`,
+      `中位数 ${median} · ${hits} 次提前结束`,
+    );
+  }
+}
+
 function draw() {
   const choice = selected();
   details = series(graphs, choice, current());
+  if (!local()) showPeriods(choice);
   const { median, low, high, improved } = details;
   const count = details.rows.length;
   get('amount').textContent = `${cut.value}%`;
@@ -169,23 +207,50 @@ function linkedCase(key: string) {
   const match = /^(work|chart)-(\d+)-(mac|windows|step|t\d+)-(100|[1-9]?\d)$/.exec(key);
   if (!match) return;
   const [, panel, run, name, percent] = match;
-  const position = fixtures.numbers.indexOf(Number(run));
+  const group = periods.find((p) => p.numbers.includes(Number(run)));
+  if (!group) return;
+  const position = group.numbers.indexOf(Number(run));
   const option = name.startsWith('t')
     ? Number(name.slice(1))
-    : viteTargets.findIndex((tgt) => equal(tgt, scenarios[name]));
-  if (position < 0 || !viteTargets[option]) return;
-  return { position, option, percent, panel };
+    : group.targets.findIndex((tgt) => equal(tgt, scenarios[name]));
+  if (!group.targets[option]) return;
+  return { group, position, option, percent, panel };
+}
+
+function usePeriod(group: typeof first) {
+  active = group;
+  graphs = group.graphs;
+  targets = group.targets;
+  get('sample').textContent = group.title;
+  resetWork();
+  fillOptions();
+}
+
+for (const group of periods) {
+  group.button.addEventListener('click', () => {
+    if (local() || active === group) return;
+    const option = group.targets.findIndex((value) => equal(value, selected()));
+    if (option < 0) return;
+    usePeriod(group);
+    target.value = String(option);
+    index = group === first ? 4 : 2;
+    draw();
+    remember(`#${publicFragment()}`);
+  });
 }
 
 function showCase(key: string, focus = false) {
   if (local()) return;
   const linked = linkedCase(key);
-  const name = preset(key);
+  const recent = /^later-(mac|windows|step)$/.test(key);
+  const group = linked?.group ?? (recent ? later : first);
+  if (active !== group) usePeriod(group);
+  const name = preset(recent ? key.slice(6) : key);
   const option = linked?.option ?? targets.findIndex((tgt) => equal(tgt, scenarios[name]));
   target.value = String(option);
   cut.value = linked?.percent ?? '50';
   const reveal = key === 'work' || linked?.panel === 'work';
-  index = linked?.position ?? (name === 'mac' && !reveal ? 4 : 5);
+  index = linked?.position ?? (recent ? 2 : name === 'mac' && !reveal ? 4 : 5);
   if (linked || reveal) work.open = reveal;
   draw();
   if (reveal && !get('lab').hidden) work.scrollIntoView({ block: 'start' });
@@ -199,6 +264,7 @@ function toggleData() {
   resetWork();
   get('story').hidden = local();
   get('presets').hidden = local();
+  get('periods').hidden = local();
   restore.hidden = !local();
   get('feedback').textContent = '';
   const intro = initial.cloneNode(true) as HTMLElement;
@@ -220,7 +286,7 @@ function toggleData() {
   const model = t('Dependency models', 'Модели зависимостей', '依赖模型');
   sample.textContent = local()
     ? `${t('Your runs', 'Ваши запуски', '你的运行记录')} · ${graphs.length}`
-    : t('Vite · 11 runs', 'Vite · 11 запусков', 'Vite · 11 次运行');
+    : active.title;
   if (local()) {
     const models = [...new Set(graphs.map((g) => g.run.model))];
     const note = el('small', `${model} · ${models.join(', ')}`);
@@ -234,7 +300,7 @@ function toggleData() {
 }
 
 function exportCSV() {
-  const csv = seriesCSV(details, current(), local() ? [] : fixtures.numbers);
+  const csv = seriesCSV(details, current(), local() ? [] : active.numbers);
   download(
     new Blob([csv], { type: 'text/csv;charset=utf-8' }),
     `runbend-${selected().kind}-${current()}.csv`,
@@ -288,17 +354,36 @@ const messages: Record<SeriesInputError['code'], string> = {
   ),
 };
 
+function publicFragment() {
+  if (local()) return '';
+  const key = Object.keys(scenarios).find((k) => equal(scenarios[k], selected())) ?? `t${target.value}`;
+  return `${work.open ? 'work' : 'chart'}-${number(index)}-${key}-${current()}`;
+}
+
+// Fast keyboard changes can exceed the browser's history update limit.
+// Apply the first selection immediately, then keep just the latest one.
+let pending: number | undefined;
+let lastWrite = -Infinity;
+function remember(hash: string) {
+  clearTimeout(pending);
+  if (local() || location.protocol === 'file:' || location.hash === hash) return;
+  const write = () => {
+    if (local()) return;
+    lastWrite = performance.now();
+    history.replaceState(null, '', hash);
+  };
+  const delay = lastWrite + 350 - performance.now();
+  if (delay > 0) pending = window.setTimeout(write, delay);
+  else write();
+}
+
 function languageTarget() {
   const match = !local()
     ? Object.keys(scenarios).find((k) => equal(scenarios[k], selected()))
     : undefined;
   const hash = work.open && match ? `work-${number(index)}-${match}-${current()}` : '';
   // Only public demo coordinates can cross pages. Never transfer files or weights.
-  let fragment = '';
-  if (!local()) {
-    const key = match ?? `t${target.value}`;
-    fragment = `${work.open ? 'work' : 'chart'}-${number(index)}-${key}-${current()}`;
-  }
+  const fragment = publicFragment();
   for (const link of languages) link.hash = guide.open ? 'start' : fragment;
   publicLink.hidden = !hash || !canonical;
   if (canonical && hash) publicLink.href = `${canonical}#${hash}`;
@@ -321,6 +406,7 @@ get('pair').addEventListener('click', () => {
 for (const trigger of [open, choose]) trigger.addEventListener('click', () => files.click());
 files.addEventListener('change', async () => {
   if (!files.files?.length) return;
+  clearTimeout(pending);
   const chosen = Array.from(files.files);
   files.value = '';
   const feedback = get('feedback');
@@ -349,8 +435,8 @@ files.addEventListener('change', async () => {
   }
 });
 restore.addEventListener('click', () => {
-  graphs = vite;
-  targets = viteTargets;
+  graphs = active.graphs;
+  targets = active.targets;
   toggleData();
   open.focus();
 });
@@ -382,12 +468,25 @@ for (const control of document.querySelectorAll<HTMLElement>('[data-case]')) {
   control.addEventListener('click', (event) => {
     if (local()) return;
     event.preventDefault();
-    const key = preset(control.dataset.case ?? 'mac');
+    const choice = preset(control.dataset.case ?? 'mac');
+    const key = control.tagName === 'BUTTON' && active === later ? `later-${choice}` : choice;
     showCase(key, control.tagName === 'A');
-    if (location.protocol !== 'file:') history.replaceState(null, '', `#${key}`);
+    remember(`#${key}`);
+  });
+}
+// A user may have moved the slider since following this same fragment.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('#story a[href^="#work-"]')) {
+  link.addEventListener('click', (event) => {
+    if (local() || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    showCase(link.hash.slice(1));
+    get('work-prev').focus({ preventScroll: true });
+    remember(link.hash);
   });
 }
 window.addEventListener('hashchange', () => {
+  clearTimeout(pending);
   if (location.hash === '#start') guide.open = true;
   else showCase(location.hash.slice(1));
 });

@@ -94,6 +94,16 @@ h1:first-child{margin-top:32px}
 #presets button{border:1px solid #666a72;color:#dfe1e4;font-size:.83rem;font-weight:550;min-height:34px;padding:6px 15px;border-radius:30px}
 #presets button:hover{border-color:var(--lime)}
 #presets button[aria-pressed=true]{color:var(--ink);background:var(--lime);border-color:var(--lime);font-weight:650}
+#periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+#periods button{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;text-align:left;border:1px solid #777c83;border-radius:10px;padding:11px 14px;min-height:48px;color:#eaedf1;font-size:.92rem;font-weight:610;line-height:1.35;overflow-wrap:anywhere}
+#periods small{font-weight:480;font-size:.83rem;color:#c5c8cd}
+#periods button:hover:enabled{border-color:var(--lavender)}
+#periods button[aria-pressed=true]{color:var(--ink);border-color:var(--lavender);background:var(--lavender)}
+#periods button[aria-pressed=true] small{color:#2e2351}
+#periods button:disabled{opacity:1;color:#c5c8cd;border-style:dashed;cursor:default}
+#periods:not([hidden])+.metrics{border:0;margin-top:0}
+@media(max-width:805px){#periods button{flex-direction:column;align-items:flex-start;justify-content:flex-start}}
+@media(max-width:520px){#periods{gap:7px;margin-top:15px}#periods button{padding:9px;font-size:.81rem}#periods small{font-size:.77rem}}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid #3c4047;margin-top:22px;padding-top:20px}
 .metrics>div+div{border-left:1px solid #3c4047;padding-left:clamp(16px,4vw,52px)}
 .metrics span,.axis{color:#c5c8ce;font-size:.86rem;font-weight:500;line-height:1.25}

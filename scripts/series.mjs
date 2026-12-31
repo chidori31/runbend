@@ -23,6 +23,13 @@ export async function publishSeries(notices, icon) {
   const window = JSON.parse(await get('window.json'));
   const numbers = window.filter((r) => r[4]).map((r) => r[0]);
   const snapshot = JSON.stringify({ runs, numbers }).replaceAll('<', '\\u003c');
+  const later = {
+    runs: JSON.parse(await get('vite-later.json')),
+    numbers: JSON.parse(await get('window-later.json'))
+      .filter((r) => r[4])
+      .map((r) => r[0]),
+  };
+  const examples = JSON.stringify({ runs, numbers, later }).replaceAll('<', '\\u003c');
   const graphs = runs.map((run) => read(run));
   const start = series(graphs, { kind: 'job', name: 'Build&Test: node-26, macos-latest' }, 50);
   const web = await build({
@@ -49,6 +56,7 @@ export async function publishSeries(notices, icon) {
   await publishRanking({ notices, icon, languages, snapshot, font });
   await mkdir(out, { recursive: true });
   await copyFile(`${dir}/vite.json`, `${out}/vite.json`);
+  await copyFile(`${dir}/vite-later.json`, `${out}/vite-later.json`);
   const alternates = languages
     .map((l) => `<link rel="alternate" hreflang="${l.lang}" href="${dest}${l.path}">`)
     .join('\n');
@@ -77,9 +85,9 @@ export async function publishSeries(notices, icon) {
       '同样的优化，下次 CI 还能省多少时间？',
     );
     const intro = t(
-      'On one Vite run, halving the macOS job would save 158 seconds. Across the next 11 comparable runs the median was 52 seconds. Twice, it saved nothing.',
-      'В одном запуске Vite сокращение задачи macOS вдвое дало бы выигрыш в 158 секунд. В следующих 11 сопоставимых запусках медиана составила 52 секунды. Дважды выигрыш был нулевым.',
-      '在 Vite 的一次 CI 运行中，把 macOS 任务的耗时减半，预计能让流程提前 158 秒结束。随后 11 次可比的运行中，同样的优化能省 52 秒（中位数），其中两次没省时间。',
+      'Halving the macOS job would save 158 seconds in one Vite run. The median fell to 52 seconds across the next 11 runs and 47 in a second set of 13. Try the Test serve step across six jobs instead.',
+      'В одном запуске Vite сокращение задачи macOS вдвое сэкономило бы 158 секунд. В следующих 11 запусках медиана составила 52 секунды, ещё в 13 — 47 секунд. Сравните с шагом Test serve в шести задачах.',
+      '在 Vite 的一次运行中，macOS 任务耗时减半预计能省 158 秒。在随后 11 次可比的运行中，中位数为 52 秒，再往后 13 次则为 47 秒。试着把六个任务中的 Test serve 步骤耗时减半，看看结果如何。',
     );
     const body = await get(`${key}.html`);
     const label = t('Seconds saved', 'Выигрыш в секундах', '节省时间（秒）');
@@ -193,6 +201,10 @@ ${alternates}
     <div id="presets"><button data-case="mac">macOS</button><button data-case="windows">Windows</button><button data-case="step">Test serve</button></div>
     <button type="button" id="compare-options" aria-haspopup="dialog">${t('Compare changes', 'Сравнить варианты', '比较优化方案')} <span aria-hidden="true">↕</span></button>
    </div>
+   <div id="periods" role="group" aria-label="${t('Select a set of Vite runs', 'Выберите серию запусков Vite', '选择一组 Vite 运行')}">
+    <button id="early" type="button" aria-controls="bars"><span>${t('First 11 runs', 'Первые 11', '前 11 次')}</span><small></small></button>
+    <button id="later" type="button" aria-controls="bars"><span>${t('Next 13 runs', 'Следующие 13', '后 13 次')}</span><small></small></button>
+   </div>
    <div class="metrics" aria-live="polite" aria-atomic="true">
      <div><span>${t('Median saved', 'Медиана', '节省中位数')}</span><strong id="median"></strong></div>
      <div><span>${t('Runs improved', 'С выигрышем', '提前结束次数')}</span><strong id="hits"></strong></div>
@@ -252,7 +264,7 @@ ${alternates}
  ${body}
 </main>
 <footer><span>Runbend / MIT</span><a href="${project}/issues/new?template=timing.yml">${t('Report a surprising result', 'Сообщить о неожиданном результате', '反馈与预期不符的结果')} ↗</a><a href="${project}">GitHub ↗</a></footer>
-<script type="application/json" id="fixtures">${snapshot}</script>
+<script type="application/json" id="fixtures">${examples}</script>
 <script>${code}</script>
 </body>
 <!--${notices.replaceAll('--', '==')}-->

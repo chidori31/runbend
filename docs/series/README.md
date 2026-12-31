@@ -4,6 +4,8 @@
 
 On [Vite CI #34830](https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1), cutting the macOS job duration by half would have moved the finish from 6:16 to 3:38. We replayed that change against the next comparable runs. The largest estimated saving was 146 seconds. Two runs saved nothing.
 
+[**Check the same choices on the next 13 runs →**](later.md) Median savings of 47 seconds for the macOS job and 39 for the shared step. [Switch between both windows](https://chidori31.github.io/runbend/series/#chart-34863-step-50) without changing the percentage.
+
 ## Selection
 
 We used [Vite's CI workflow](https://github.com/vitejs/vite/actions/workflows/ci.yml), workflow ID 6990137. The window starts one second after the [reference](../../src/input/sample.json) was created and ends at 00:00 UTC on 29 December 2026. All 26 pull request runs from #34831 through #34856 are accounted for. The reference stays outside all summary statistics.
