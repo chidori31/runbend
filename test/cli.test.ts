@@ -77,6 +77,24 @@ test('target has an explicit infeasibility exit code and locks', async () => {
   assert.match((await demo('--target', '2m', '--markdown')).output, /Target unreachable/);
 });
 
+test('locked jobs can start earlier when their parent gets shorter', async () => {
+  const snapshot = fileURLToPath(new URL('../examples/fork.json', import.meta.url));
+  const locks = ['--lock', 'Web', '--lock', 'API', '--lock', 'Package'];
+  const pass = await run(snapshot, '--target', '1:36', ...locks, '--json');
+  assert.equal(pass.code, 0);
+  const plan = JSON.parse(pass.output);
+  assert.equal(plan.target.minimumCut, 10);
+  const web = plan.jobs.find((job: { id: string }) => job.id === 'web');
+  assert.equal(web.observedStart, 34);
+  assert.equal(web.projectedStart, 24);
+  assert.equal(web.cut, 0);
+  assert.equal(web.projectedFinish - web.projectedStart, 60);
+
+  const fail = await run(snapshot, '--target', '1:30', ...locks, '--json');
+  assert.equal(fail.code, 2);
+  assert.equal(JSON.parse(fail.output).target.earliest, 91);
+});
+
 test('bad flags, unknown jobs and ambiguous scopes are rejected', async () => {
   await assert.rejects(run('--demo', 'oops'), /one URL/);
   await assert.rejects(demo('--cap', '90'), /requires/);

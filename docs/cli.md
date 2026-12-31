@@ -144,6 +144,19 @@ Treat the result as project data. The timing pattern can identify a workflow. Ch
 
 Use whole percentages from 0 to 100. Without a selection, Runbend ranks jobs by the elapsed saving from shortening them individually. Ties favor the larger job cut. A zero-saving suggestion can indicate parallel critical paths. Try several jobs together or a target.
 
+### How a locked job can start earlier
+
+Run these commands from the repository root after `npm run build`:
+
+```sh
+node dist/runbend.mjs examples/fork.json --target 1:36 --lock Web --lock API --lock Package --json
+node dist/runbend.mjs examples/fork.json --target 1:30 --lock Web --lock API --lock Package --json
+```
+
+The example takes 1:46 (106 seconds). Reaching 1:36 saves 10 seconds, all from Build, the only unlocked job. Build finishes at second 22 instead of 32. Web still waits two seconds for its start, so its `observedStart` of 34 becomes a `projectedStart` of 24. Web runs for the full 60 seconds with `cut` equal to 0.
+
+The default 50% cap lets Build lose at most 15 of its 30 seconds. That puts the earliest finish at 106 − 15 = 91 seconds (1:31). The second command asks for one second more than the plan can save, so it reports `target.earliest` of 91 and exits with code 2.
+
 ## Compare two changes
 
 Put `--vs` between two experiments. A and B run independently against one attempt. Selection, percentages, locks and caps apply only to their own side. Input, authentication and output files are shared. Specify the source once.
