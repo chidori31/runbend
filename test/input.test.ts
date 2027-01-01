@@ -112,6 +112,37 @@ test('conflicting times or missing dependencies pin the affected join', () => {
   );
 });
 
+test('a pinned matrix join leaves the dependency budget for later jobs', () => {
+  const builds = Array.from({ length: 200 }, (_, i) => job(i + 1, `build (${i})`, 0, 20));
+  const tests = Array.from({ length: 250 }, (_, i) => job(i + 201, `test (${i})`, 20, 1));
+  const data = [...builds, ...tests, job(451, 'Lint', 0, 1), job(452, 'publish', 21, 8)];
+  const matrix = `jobs:
+  build:
+    strategy: {matrix: {shard: [${builds.map((_, i) => i)}]}}
+  lint: {name: Lint}
+  other: {name: Lint}
+  test:
+    strategy: {matrix: {shard: [${tests.map((_, i) => i)}]}}
+    needs: [build, lint]
+  publish: {needs: build}
+`;
+  const cancelled = tests.map((j) => ({ ...j, conclusion: 'cancelled' }));
+  const needsBuild = matrix.replace('[build, lint]', 'build');
+  for (const graph of [
+    read(data, { workflow: matrix }),
+    read([...builds, ...cancelled, job(452, 'publish', 21, 8)], { workflow: needsBuild }),
+  ]) {
+    assert.equal(graph.run.model, 'partial');
+    assert.equal(graph.nodes.find((n) => n.job.id === '201')?.parents.length, 0);
+    assert.equal(graph.nodes.find((n) => n.job.id === '452')?.parents.length, builds.length);
+    assert.equal(replay(graph, new Map(builds.map((j) => [String(j.id), 4]))).saved, 4);
+  }
+
+  const full = read(data, { workflow: needsBuild });
+  assert.equal(full.nodes.find((n) => n.job.id === '450')?.parents.length, builds.length);
+  assert.equal(full.nodes.find((n) => n.job.id === '452')?.parents.length, 0);
+});
+
 test('name matching is literal, skips ambiguous templates and honors matrix suffixes', () => {
   const matrix = 'jobs: {test: {strategy: {matrix: {os: [linux]}}}, end: {needs: test}}';
   const graph = read([job(1, 'test (linux)', 0, 8), job(2, 'end', 8, 3)], { workflow: matrix });
