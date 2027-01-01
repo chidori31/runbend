@@ -10,25 +10,38 @@ export interface RequestOptions {
   workflow?: string;
 }
 
-async function body(response: Response, limit: number): Promise<string> {
+interface ResponseBudget {
+  remaining: number;
+  message: string;
+}
+
+async function body(response: Response, budget: ResponseBudget): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) throw new Error('Empty GitHub response.');
   const decoder = new TextDecoder();
-  let total = 0;
   let result = '';
   while (true) {
     const { value, done } = await reader.read();
     if (done) return result + decoder.decode();
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel();
-      throw new Error('GitHub response exceeds the size limit.');
+    budget.remaining -= value.byteLength;
+    if (budget.remaining < 0) {
+      // Cancellation may wait for another reader of a cloned response.
+      void reader.cancel().catch(() => undefined);
+      throw new Error(budget.message);
     }
     result += decoder.decode(value, { stream: true });
   }
 }
 
-async function get(path: string, options: RequestOptions, raw = false): Promise<string> {
+async function get(
+  path: string,
+  options: RequestOptions,
+  raw = false,
+  budget: ResponseBudget = {
+    remaining: raw ? 1024 * 1024 : fileLimit,
+    message: 'GitHub response exceeds the size limit.',
+  },
+): Promise<string> {
   const headers: Record<string, string> = {
     Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
   };
@@ -58,7 +71,7 @@ async function get(path: string, options: RequestOptions, raw = false): Promise<
       throw new Error('GitHub denied access or reached its API limit. Try again later or import JSON.');
     throw new Error(`GitHub returned HTTP ${response.status}. Try again or import JSON.`);
   }
-  return body(response, raw ? 1024 * 1024 : fileLimit);
+  return body(response, budget);
 }
 
 export { get as githubText };
@@ -93,11 +106,10 @@ export async function fetchAttempt(
   }
   const pages = [];
   let total = 0;
-  let bytes = 0;
+  const budget = { remaining: fileLimit, message: 'Jobs response is too large for this viewer.' };
   for (let page = 1; page <= Math.ceil(limits.jobs / 100); page++) {
-    const text = await get(`${root}/attempts/${attempt}/jobs?per_page=100&page=${page}`, options);
-    bytes += text.length;
-    if (bytes > fileLimit) throw new Error('Jobs response is too large for this viewer.');
+    const path = `${root}/attempts/${attempt}/jobs?per_page=100&page=${page}`;
+    const text = await get(path, options, false, budget);
     const data = object(parseJSON(text));
     if (
       !Array.isArray(data.jobs) ||
