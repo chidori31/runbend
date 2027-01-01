@@ -70,7 +70,7 @@ function score(def: Definition, name: string): number {
 type Links = Pick<Run, 'model' | 'notes'> & { jobs: Job[] };
 
 /** A missing parent makes the entire join uncertain. Pin that start instead. */
-export function linkJobs(jobs: Job[], yaml?: string): Links {
+export function linkJobs(jobs: Job[], yaml?: string, fixedStarts?: ReadonlySet<string>): Links {
   const fixed = (reason: string): Links => ({ jobs, model: 'fixed', notes: [reason] });
   if (!yaml?.trim()) return fixed('No workflow YAML. All jobs keep their original start times.');
   let defs: Definition[];
@@ -113,21 +113,22 @@ export function linkJobs(jobs: Job[], yaml?: string): Links {
   let budget = limits.edges;
   const linked = jobs.map((job) => {
     const def = matches.get(job.id);
-    if (!def?.needs.length) return job;
+    // Cancelled jobs without a runner stay fixed but can still be parents.
+    if (!def?.needs.length || fixedStarts?.has(job.id)) return job;
     const needs: string[] = [];
     for (const key of def.needs) {
       const parents = groups.get(key);
       if (
         !parents ||
-        parents.length > budget ||
+        needs.length + parents.length > budget ||
         parents.some((p) => p.id === job.id || p.start + p.duration > job.start)
       ) {
         uncertain++;
         return job;
       }
-      budget -= parents.length;
       for (const p of parents) needs.push(p.id);
     }
+    budget -= needs.length;
     return { ...job, needs };
   });
   if (uncertain)

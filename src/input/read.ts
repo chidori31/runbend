@@ -210,13 +210,8 @@ export function read(input: unknown, options: ImportOptions = {}): Graph {
     notes.push(
       `${stats.omitted} step interval(s) overlap, fall outside a job or lack usable timing. Excluded from step cuts.`,
     );
-  const linked = linkJobs(timed, options.workflow);
+  const linked = linkJobs(timed, options.workflow, cancellations);
   if (cancellations.size) {
-    // Hold the cancellation instant fixed, including when a parent gets faster.
-    // Downstream jobs can still depend on this zero-work milestone.
-    for (const job of linked.jobs) {
-      if (cancellations.has(job.id)) job.needs = [];
-    }
     if (linked.model === 'needs') linked.model = 'partial';
     notes.push(
       `${cancellations.size} cancelled job(s) with no recorded runner or steps. ${waited}s of recorded intervals held fixed, including overlaps. Check runner availability.`,
