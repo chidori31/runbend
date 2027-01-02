@@ -4,7 +4,7 @@ import unassigned from '../examples/cancelled-before-start.json' with { type: 'j
 import { rank, replay, stepCuts } from '../src/core/replay.ts';
 import { target } from '../src/core/target.ts';
 import { fetchRun } from '../src/input/github.ts';
-import { parseJSON, read } from '../src/input/read.ts';
+import { fileLimit, parseJSON, read } from '../src/input/read.ts';
 import sample from '../src/input/sample.json' with { type: 'json' };
 import { reference, runURL } from '../src/input/url.ts';
 
@@ -244,6 +244,38 @@ test('loader pins an attempt, pages all jobs and asks for YAML by SHA', async ()
     assert.equal(call.init.credentials, 'omit');
     assert.equal(new Headers(call.init.headers).has('Authorization'), false);
   }
+});
+
+test('job pages share one byte limit even with multibyte names', async () => {
+  const first = JSON.stringify({ total_count: 4, jobs: [{ ...jobs[0], name: '准备' }, jobs[1]] });
+  const last = JSON.stringify({ total_count: 4, jobs: jobs.slice(2) });
+  const padding = ' '.repeat(fileLimit - Buffer.byteLength(first) - Buffer.byteLength(last));
+  const load = (page: string) => fetchRun(url, fake(meta, first + padding, page, workflow));
+
+  assert.equal((await load(last)).nodes.length, 4);
+  await assert.rejects(load(`${last} `), /Jobs response is too large/);
+});
+
+test('job size errors survive a failed stream cancellation', async () => {
+  const first = fake(meta, { total_count: 4, jobs: jobs.slice(0, 2) });
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      // Leave one byte queued for cancellation, but let a missed cancellation reach EOF.
+      controller.enqueue(Buffer.alloc(fileLimit - 1, 32));
+      controller.enqueue(Buffer.from(' '));
+      controller.close();
+    },
+    cancel() {
+      cancelled = true;
+      throw new Error('Cleanup failed');
+    },
+  });
+  const fetcher: typeof fetch = async (input, init) =>
+    String(input).endsWith('page=2') ? new Response(stream) : first.fetcher(input, init);
+
+  await assert.rejects(fetchRun(url, { fetcher }), /Jobs response is too large/);
+  assert.equal(cancelled, true);
 });
 
 test('missing YAML keeps fixed starts and token use is explicit', async () => {
